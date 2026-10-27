@@ -43,7 +43,6 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
     watchTerminal();
     initProcesoDark();
     initServiciosProgress();
-    initProyectosReveal();
     // Fuerza un recálculo prolijo del ScrollTrigger de Proceso -
     // epsilon-robotics hace lo mismo (ScrollTrigger.refresh() al final
     // de su initAll()). Sin esto puede quedar calculado con el alto de
@@ -62,16 +61,22 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
 
   // Ya se vio en esta sesión → no repetir. setTimeout (no arrancar()
   // directo): esta rama corre en el mismo pase síncrono en el que se
-  // está parseando el script, ANTES de que projects() - definido más
-  // abajo en el archivo - llegue a llenar #projGrid. initProyectosReveal()
-  // ya se reintenta solo si lo llaman antes de tiempo (ver más abajo),
-  // pero total con este margen ni hace falta ese reintento en el caso
-  // común. setTimeout, no requestAnimationFrame: rAF se pausa en una
-  // pestaña en segundo plano (nunca llega a dispararse mientras no esté
-  // a la vista), setTimeout no.
+  // está parseando el script, así que se deja que termine de ejecutarse
+  // el resto del archivo antes de armar los ScrollTrigger. setTimeout, no
+  // requestAnimationFrame: rAF se pausa en una pestaña en segundo plano
+  // (nunca llega a dispararse mientras no esté a la vista), setTimeout no.
   if(sessionStorage.getItem('deploy_booted') || REDUCED){
     boot.remove();
-    setTimeout(arrancar, 0);
+    // Si llegamos desde otra página del sitio, la cortina de transición todavía
+    // tapa la pantalla: las animaciones de entrada esperan a que se levante.
+    if(document.documentElement.classList.contains('pt-in')){
+      let hecho = false;
+      const ir = () => { if(!hecho){ hecho = true; arrancar(); } };
+      document.addEventListener('pt:leave', ir, { once: true });
+      setTimeout(ir, 1800);
+    } else {
+      setTimeout(arrancar, 0);
+    }
     return;
   }
 
@@ -251,6 +256,16 @@ function initProcesoDark(){
   const steps = stepsList ? [...stepsList.querySelectorAll('.step')] : [];
   if(!section || !bg || !stepsList || !steps.length) return;
 
+  // Celular o pantallas donde la sección no entra entera: fijarla dejaría
+  // cortadas las últimas tarjetas, así que queda como sección normal.
+  // Ojo: el alto se mide YA con la grilla 2×2 armada (en modo lista es mucho
+  // más alto y siempre daría que no entra).
+  stepsList.classList.add('is-gsap-grid');
+  if(window.matchMedia('(max-width:760px)').matches || section.offsetHeight > window.innerHeight){
+    stepsList.classList.remove('is-gsap-grid');
+    return;
+  }
+
   gsap.registerPlugin(ScrollTrigger);
 
   const title = section.querySelector('.section__title');
@@ -259,6 +274,7 @@ function initProcesoDark(){
   const stepH3s = section.querySelectorAll('.step h3');
   const stepPs = section.querySelectorAll('.step p');
   const stepNs = section.querySelectorAll('.step__n');
+  const stepMetas = section.querySelectorAll('.step__meta');
 
   // Título, bajada Y cards escondidos de antemano: al acercarse a la
   // sección solo tiene que verse "03 — Proceso" - nada de ver ya el
@@ -326,7 +342,7 @@ function initProcesoDark(){
     { opacity: 1, color: '#FAFAF8', y: 0, duration: TITLE_IN, ease: 'power2.out' },
     TITLE_AT,
   );
-  if(lead) tl.to(lead, { opacity: 1, duration: TITLE_IN, ease: 'power2.out' }, TITLE_AT);
+  if(lead) tl.to(lead, { opacity: 1, color: '#B7B7B7', duration: TITLE_IN, ease: 'power2.out' }, TITLE_AT);
 
   // 3) Acá (.set, instantáneo) se arma la grilla 2×2 - .is-gsap-grid en
   // el CSS pone el display:grid y el look de card CLARO por default
@@ -340,7 +356,8 @@ function initProcesoDark(){
   tl.to(steps, { backgroundColor: 'rgba(255,255,255,.05)', borderColor: 'rgba(255,255,255,.12)', duration: EYEBROW_IN }, GRID_AT)
     .set(stepH3s, { color: '#FAFAF8' }, GRID_AT)
     .set(stepPs, { color: '#c7c7c7' }, GRID_AT)
-    .set(stepNs, { color: 'var(--lime)' }, GRID_AT);
+    .set(stepNs, { color: 'var(--lime)' }, GRID_AT)
+    .set(stepMetas, { color: '#B7B7B7' }, GRID_AT);
 
   // 4) Las 4 cards entran de a una, con el mismo "aterrizaje" con
   // impulso (power2.out) - el número de cada una hace un pop propio un
@@ -364,14 +381,16 @@ function initProcesoDark(){
   // cards (ya están las 4 acumuladas, no solo la última).
   tl.to(bg, { opacity: 0, duration: EXIT_DUR, ease: 'none' }, EXIT_AT)
     .to(title, { color: '#0D0D0D', duration: EXIT_DUR, ease: 'none' }, EXIT_AT)
+    .to(lead || [], { color: '#555555', duration: EXIT_DUR, ease: 'none' }, EXIT_AT)
     .to(stepH3s, { color: '#0D0D0D', duration: EXIT_DUR, ease: 'none' }, EXIT_AT)
     .to(stepPs, { color: '#5a5a5a', duration: EXIT_DUR, ease: 'none' }, EXIT_AT)
-    .to(stepNs, { color: 'var(--stone)', duration: EXIT_DUR, ease: 'none' }, EXIT_AT)
+    .to(stepNs, { color: '#555555', duration: EXIT_DUR, ease: 'none' }, EXIT_AT)
+    .to(stepMetas, { color: '#555555', duration: EXIT_DUR, ease: 'none' }, EXIT_AT)
     // La grilla (.is-gsap-grid) NO se saca - se queda para siempre, con
     // su look claro de card de base (ver el CSS). Solo el fondo/borde
     // oscuro que se había animado más arriba vuelve a ese valor claro.
     .to(steps, { backgroundColor: 'rgba(255,255,255,.7)', borderColor: 'var(--mist)', duration: EXIT_DUR, ease: 'none' }, EXIT_AT);
-  if(eyebrow) tl.to(eyebrow, { color: '#B7B7B7', duration: EXIT_DUR, ease: 'none' }, EXIT_AT);
+  if(eyebrow) tl.to(eyebrow, { color: '#555555', duration: EXIT_DUR, ease: 'none' }, EXIT_AT);
 }
 
 /* ─────────── 4d. "SERVICIOS" - LÍNEA QUE SE COMPLETA CON EL SCROLL ───
@@ -395,53 +414,6 @@ function initServiciosProgress(){
     scaleX: 1, ease: 'none',
     scrollTrigger: { trigger: section, start: 'top 75%', end: 'bottom 60%', scrub: .6 },
   });
-}
-
-/* ─────────── 4e. "PROYECTOS" - CARDS QUE APARECEN CON EL SCROLL ───────
-   Sin pin: la grilla es filtrable (varias filas/columnas, cambia de
-   alto según el filtro) y las cards ya traen imagen 16:10 - pinearla
-   entera no entra en una pantalla sin achicar esas fotos, un cambio de
-   diseño más grande que esto. En cambio, cada card se revela (fade +
-   sube un poco) apenas entra en la pantalla scrolleando normal - dispara
-   de nuevo cada vez que se filtra o se pide "ver más", porque ese click
-   reemplaza el grid.innerHTML entero (cards nuevas, nada que revelar de
-   las anteriores). Reemplaza el fadeUp de CSS (que jugaba una sola vez
-   al renderizar, sin relación con el scroll) solo cuando GSAP arranca
-   bien - ver .proj-grid.is-gsap-reveal .proj en el CSS. */
-function initProyectosReveal(){
-  if(REDUCED || typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
-  const grid = document.getElementById('projGrid');
-  if(!grid) return;
-
-  // projects() (más abajo en este archivo) recién llena el grid al
-  // correr - si por orden de ejecución todavía está vacío, se reintenta
-  // al cuadro siguiente en vez de armar el reveal sobre nada.
-  if(!grid.children.length){ setTimeout(initProyectosReveal, 0); return; }
-
-  gsap.registerPlugin(ScrollTrigger);
-  grid.classList.add('is-gsap-reveal');
-
-  let triggers = [];
-  const revelar = () => {
-    triggers.forEach(st => st.kill());
-    triggers = [];
-    const cards = [...grid.children];
-    if(!cards.length) return;
-    gsap.set(cards, { opacity: 0, y: 30 });
-    cards.forEach((card, i) => {
-      const tw = gsap.to(card, {
-        opacity: 1, y: 0, duration: .5, ease: 'power2.out', delay: i * .05,
-        scrollTrigger: { trigger: card, start: 'top 88%', toggleActions: 'play none none reverse' },
-      });
-      triggers.push(tw.scrollTrigger);
-    });
-  };
-  revelar();
-
-  // filters/projMore reemplazan grid.innerHTML entero (ver projects() más
-  // abajo) - hay que rearmar el reveal sobre las cards nuevas cada vez.
-  document.getElementById('filters')?.addEventListener('click', () => requestAnimationFrame(revelar));
-  document.getElementById('projMore')?.addEventListener('click', () => requestAnimationFrame(revelar));
 }
 
 /* ─────────── 5. NAV: sticky + link activo ─────────── */
@@ -503,9 +475,14 @@ function initProyectosReveal(){
     e.preventDefault();
     const st = typeof ScrollTrigger !== 'undefined'
       && ScrollTrigger.getAll().find(t => t.trigger === target && t.pin);
+    // Los bloques a pantalla completa (.fs, ver styles.css) ya traen su
+    // propio padding-top para el nav - ahí se aterriza justo en su borde
+    // superior (0), no 70px más arriba, o el bloque quedaría cortado abajo.
+    const esPantallaCompleta = target.classList.contains('fs')
+      && window.matchMedia('(min-width:1360px) and (min-height:680px)').matches;
     const y = st
       ? st.start
-      : Math.max(0, target.getBoundingClientRect().top + window.scrollY - NAV_H);
+      : Math.max(0, target.getBoundingClientRect().top + window.scrollY - (esPantallaCompleta ? 0 : NAV_H));
     window.scrollTo({ top: y, behavior: REDUCED ? 'auto' : 'smooth' });
   });
 })();
@@ -650,7 +627,7 @@ function initProyectosReveal(){
   const devToggle = document.getElementById('deviceToggle');
   const devToggleTxt = document.getElementById('deviceToggleTxt');
   const count    = document.getElementById('railCount');
-  const bar      = document.getElementById('railBar');
+  const track    = document.getElementById('railTrack');
   const prev     = document.getElementById('railPrev');
   const next     = document.getElementById('railNext');
 
@@ -884,9 +861,27 @@ function initProyectosReveal(){
   // Fijando el alto de .laptop A MANO (inline, gana seguro sobre
   // cualquier regla del CSS) se corta ese círculo del todo.
   const sincronizarAlto = () => {
-    const activa = rail.children[activo];
-    if(!activa || !lapWrap) return;
-    const h = activa.getBoundingClientRect().height;
+    if(!lapWrap || !rail.children.length) return;
+    // Todo se mide con offsetHeight y con el rect del RIEL (que no se mueve):
+    // nada depende de la tarjeta activa ni de la animación de scroll, así el
+    // alto no cambia al pasar de un servicio a otro.
+    const altoCard = Math.max(...[...rail.children].map(c => c.offsetHeight));
+    const rr = rail.getBoundingClientRect();
+    const rw = lapWrap.getBoundingClientRect();
+    // Lado a lado: la compu ocupa desde donde arranca su columna hasta el
+    // borde de abajo de las cards (no solo el alto de una card). Apilados
+    // (celular/tablet): mide lo mismo que una card.
+    const ladoALado = rw.left >= rr.right - 1;
+    const railWrap = rail.closest('.rail-wrap');
+    const alto = railWrap ? railWrap.offsetHeight - (rail.offsetHeight - altoCard) : altoCard;
+    // Apilados (celular/tablet): sin alto forzado, la compu/el celu usan su
+    // proporción natural (si no, quedaba un hueco enorme arriba).
+    if(!ladoALado){
+      lapWrap.style.height = '';
+      laptop.style.height = '';
+      return;
+    }
+    const h = Math.max(altoCard, alto);
     lapWrap.style.height = `${h}px`;
     laptop.style.height = `${h}px`;
   };
@@ -900,7 +895,15 @@ function initProyectosReveal(){
       c.setAttribute('aria-current', on ? 'true' : 'false');
     });
     count.textContent = `${dosDig(i + 1)}/${dosDig(lista.length)}`;
-    bar.style.transform = `scaleX(${(i + 1) / lista.length})`;
+    // Segmentos rectos, uno por servicio: los ya vistos quedan en verde
+    if(track.children.length !== lista.length){
+      track.innerHTML = lista.map((s, k) => `<button type="button" class="rail__seg" data-i="${k}" aria-label="Ver ${esc(s.nombre)}"><span></span></button>`).join('');
+    }
+    [...track.children].forEach((b, k) => {
+      b.classList.toggle('is-done', k <= i);
+      b.classList.toggle('is-on', k === i);
+      b.setAttribute('aria-current', k === i ? 'true' : 'false');
+    });
     mostrar(i);
     sincronizarAlto();
   };
@@ -1052,6 +1055,7 @@ function initProyectosReveal(){
 
   prev.addEventListener('click', () => ir(activo - 1));
   next.addEventListener('click', () => ir(activo + 1));
+  track.addEventListener('click', e => { const b = e.target.closest('.rail__seg'); if(b) ir(+b.dataset.i); });
 
   /* Arrastre con mouse en desktop. El táctil queda afuera (pointerType
      === 'touch') y usa el scroll nativo del navegador: con
@@ -1142,348 +1146,110 @@ function initProyectosReveal(){
   render('web');
 })();
 
-/* ─────────── 9b. POST-DEPLOY: carrusel infinito ───────────
-   Calco exacto de audienceCarousel() ("10. A QUIÉN APUNTAMOS" más abajo)
-   - mismo mecanismo de siempre: clones para el loop infinito, autoplay
-   continuo en rAF (no "saltar de card en card"), arrastre con inercia.
-   La estructura de los listeners de pointer (down/move/up/cancel) +
-   touch-action:pan-y en el CSS es particular a propósito: es lo que
-   hace que iOS/Safari reconozca el arrastre horizontal a mano en vez de
-   tomarlo como scroll vertical de la página. */
-(function postDeployCarousel(){
-  const viewport = document.querySelector('.support__viewport');
-  const track = document.getElementById('supportTrack');
-  const prevBtn = document.getElementById('supportPrev');
-  const nextBtn = document.getElementById('supportNext');
-  if(!viewport || !track) return;
-
-  const originales = Array.from(track.children);
-  originales.forEach(li => {
-    const clon = li.cloneNode(true);
-    clon.classList.remove('reveal', 'is-in');
-    clon.setAttribute('aria-hidden', 'true');
-    clon.setAttribute('tabindex', '-1');
-    track.appendChild(clon);
-  });
-
-  const VELOCIDAD = 34; // px/s
-  let setW = 0, paso = 0, pos = 0, encima = false, aLaVista = true;
-
-  function medir(){
-    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
-    paso = originales[0].getBoundingClientRect().width + gap;
-    setW = originales.reduce((sum, li) => sum + li.getBoundingClientRect().width + gap, 0);
-  }
-  medir();
-  window.addEventListener('resize', medir);
-
-  const mover = () => { track.style.transform = `translateX(${-pos}px)`; };
-
-  new IntersectionObserver(([e]) => { aLaVista = e.isIntersecting; }, { threshold: .1 }).observe(viewport);
-
-  ['pointerenter', 'focusin'].forEach(ev => viewport.addEventListener(ev, () => encima = true));
-  ['pointerleave', 'focusout'].forEach(ev => viewport.addEventListener(ev, () => encima = false));
-
-  const clampPos = p => ((p % setW) + setW) % setW;
-  prevBtn?.addEventListener('click', () => { pos = clampPos(pos - paso); mover(); });
-  nextBtn?.addEventListener('click', () => { pos = clampPos(pos + paso); mover(); });
-
-  /* Arrastre táctil (o con mouse): la tira se mueve con transform vía
-     JS (para el loop infinito), así que no hay scroll nativo que
-     aproveche el dedo solo. Lo simulamos a mano: mientras se arrastra,
-     "encima" se pone true (mismo flag que el hover, pausa el autoplay)
-     y pos sigue el delta del dedo/mouse.
-     Al soltar sin inercia quedaba tosco - el dedo se despega y la tira
-     frena en seco, nada que ver con un scroll nativo. Ahora se mide la
-     velocidad de los últimos pointermove (px/ms) y, al soltar, esa
-     velocidad "sigue" unos frames más con fricción hasta apagarse (coast
-     de abajo) - recién ahí retoma el autoplay, desde donde haya quedado. */
-  let arrastrando = false, startX = 0, startPos = 0;
-  let velX = 0, lastMoveX = 0, lastMoveT = 0;
-
-  viewport.addEventListener('pointerdown', e => {
-    arrastrando = true; encima = true;
-    startX = e.clientX; startPos = pos;
-    lastMoveX = e.clientX; lastMoveT = performance.now(); velX = 0;
-    viewport.setPointerCapture(e.pointerId);
-    viewport.classList.add('is-dragging');
-  });
-  viewport.addEventListener('pointermove', e => {
-    if(!arrastrando) return;
-    const now = performance.now();
-    const dt = now - lastMoveT;
-    if(dt > 0) velX = (lastMoveX - e.clientX) / dt; // px/ms, + = va hacia la izquierda
-    lastMoveX = e.clientX; lastMoveT = now;
-    pos = clampPos(startPos + (startX - e.clientX));
-    mover();
-  });
-  const inercia = () => {
-    let v = velX, last = performance.now();
-    (function coast(now){
-      const dt = now - last; last = now;
-      v *= Math.pow(0.94, dt / 16);
-      if(Math.abs(v) < 0.02){ encima = false; return; }
-      pos = clampPos(pos + v * dt);
-      mover();
-      requestAnimationFrame(coast);
-    })(last);
-  };
-  const soltar = () => {
-    if(!arrastrando) return;
-    arrastrando = false;
-    viewport.classList.remove('is-dragging');
-    if(Math.abs(velX) > 0.02) inercia();
-    else encima = false;
-  };
-  viewport.addEventListener('pointerup', soltar);
-  viewport.addEventListener('pointercancel', soltar);
-
-  if(REDUCED) return;
-
-  let last = performance.now();
-  requestAnimationFrame(function tick(now){
-    const dt = (now - last) / 1000;
-    last = now;
-    if(!encima && aLaVista){
-      pos = (pos + VELOCIDAD * dt) % setW;
-      mover();
-    }
-    requestAnimationFrame(tick);
-  });
+/* ─────────── 9c. SERVICIOS: ancho de la notebook ───────────
+   La notebook se dimensiona por el alto de pantalla (ver .fs en
+   styles.css), así que queda más angosta que su columna. Se publica su
+   ancho real en --lap-w para que la bajada de arriba y la fila de abajo se
+   alineen al mismo ancho. */
+(function syncAnchoNotebook(){
+  const stage = document.querySelector('.svcs__stage');
+  const laptop = document.querySelector('.laptop');
+  if(!stage || !laptop || typeof ResizeObserver === 'undefined') return;
+  new ResizeObserver(() => {
+    stage.style.setProperty('--lap-w', laptop.getBoundingClientRect().width + 'px');
+  }).observe(laptop);
 })();
 
-/* ─────────── 10. A QUIÉN APUNTAMOS: carrusel infinito ───────────
-   "Para quién" ya no pinea (queda solo Proceso) - vuelve a ser el
-   carrusel de siempre: clones al final para el loop infinito, autoplay
-   continuo en rAF, arrastre con inercia y los botones prev/next. */
-(function audienceCarousel(){
-  const viewport = document.querySelector('.audience__viewport');
-  const track = document.getElementById('audienceTrack');
-  const prevBtn = document.getElementById('audiencePrev');
-  const nextBtn = document.getElementById('audienceNext');
-  if(!viewport || !track) return;
+/* ─────────── 11. PROYECTOS: cards en grande ───────────
+   De a un proyecto por vez: primero los de clientes reales y después los
+   ejemplos de Deploy (marcados como tales), con la captura grande y la
+   descripción al costado. Pasan solos (se frena con el mouse encima, con
+   el foco en el slider o cuando no está a la vista) y también se pasan con
+   las flechas, el teclado o deslizando. */
+(function featuredProjects(){
+  const track = document.getElementById('pfTrack');
+  if(!track || typeof PROYECTOS === 'undefined') return;
+  const todos = [...PROYECTOS.filter(p => p.cliente), ...PROYECTOS.filter(p => !p.cliente)];
+  if(!todos.length) return;
 
-  // Clonamos las cards originales una vez y las sumamos al final de la
-  // tira: así, cuando el scroll llega a la mitad (setW), podemos restar
-  // setW a la posición sin que se note el salto - el loop es infinito.
-  const originales = Array.from(track.children);
-  originales.forEach(li => {
-    const clon = li.cloneNode(true);
-    clon.classList.remove('reveal', 'is-in');
-    clon.setAttribute('aria-hidden', 'true');
-    clon.setAttribute('tabindex', '-1');
-    track.appendChild(clon);
-  });
-
-  const VELOCIDAD = 34; // px/s
-  let setW = 0, paso = 0, pos = 0, encima = false, aLaVista = true;
-
-  function medir(){
-    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
-    paso = originales[0].getBoundingClientRect().width + gap;
-    setW = originales.reduce((sum, li) => sum + li.getBoundingClientRect().width + gap, 0);
-  }
-  medir();
-  window.addEventListener('resize', medir);
-
-  const mover = () => { track.style.transform = `translateX(${-pos}px)`; };
-
-  new IntersectionObserver(([e]) => { aLaVista = e.isIntersecting; }, { threshold: .1 }).observe(viewport);
-
-  ['pointerenter', 'focusin'].forEach(ev => viewport.addEventListener(ev, () => encima = true));
-  ['pointerleave', 'focusout'].forEach(ev => viewport.addEventListener(ev, () => encima = false));
-
-  prevBtn?.addEventListener('click', () => {
-    pos = (pos - paso + setW) % setW;
-    mover();
-  });
-  nextBtn?.addEventListener('click', () => {
-    pos = (pos + paso) % setW;
-    mover();
-  });
-
-  /* Arrastre táctil (o con mouse): igual que el rail de servicios, pero
-     ahí el scroll es nativo (overflow-x) — acá la tira se mueve con
-     transform vía JS (para el loop infinito), así que no hay scroll
-     nativo que aproveche el dedo solo. Lo simulamos a mano: mientras se
-     arrastra, "encima" se pone true (mismo flag que el hover, pausa el
-     autoplay) y pos sigue el delta del dedo/mouse. touch-action:pan-y en
-     el CSS deja pasar el scroll vertical de la página; el horizontal lo
-     toma este listener.
-     Al soltar sin inercia quedaba tosco — el dedo se despega y la tira
-     frena en seco, nada que ver con un scroll nativo. Ahora se mide la
-     velocidad de los últimos pointermove (px/ms) y, al soltar, esa
-     velocidad "sigue" unos frames más con fricción hasta apagarse (coast
-     de abajo) - recién ahí retoma el autoplay, desde donde haya quedado. */
-  let arrastrando = false, startX = 0, startPos = 0;
-  let velX = 0, lastMoveX = 0, lastMoveT = 0;
-  const clampPos = p => ((p % setW) + setW) % setW;
-
-  viewport.addEventListener('pointerdown', e => {
-    arrastrando = true; encima = true;
-    startX = e.clientX; startPos = pos;
-    lastMoveX = e.clientX; lastMoveT = performance.now(); velX = 0;
-    viewport.setPointerCapture(e.pointerId);
-    viewport.classList.add('is-dragging');
-  });
-  viewport.addEventListener('pointermove', e => {
-    if(!arrastrando) return;
-    const now = performance.now();
-    const dt = now - lastMoveT;
-    if(dt > 0) velX = (lastMoveX - e.clientX) / dt; // px/ms, + = va hacia la izquierda
-    lastMoveX = e.clientX; lastMoveT = now;
-    pos = clampPos(startPos + (startX - e.clientX));
-    mover();
-  });
-  const inercia = () => {
-    let v = velX, last = performance.now();
-    (function coast(now){
-      const dt = now - last; last = now;
-      v *= Math.pow(0.94, dt / 16);
-      if(Math.abs(v) < 0.02){ encima = false; return; }
-      pos = clampPos(pos + v * dt);
-      mover();
-      requestAnimationFrame(coast);
-    })(last);
-  };
-  const soltar = () => {
-    if(!arrastrando) return;
-    arrastrando = false;
-    viewport.classList.remove('is-dragging');
-    if(Math.abs(velX) > 0.02) inercia();
-    else encima = false;
-  };
-  viewport.addEventListener('pointerup', soltar);
-  viewport.addEventListener('pointercancel', soltar);
-
-  if(REDUCED) return;
-
-  let last = performance.now();
-  requestAnimationFrame(function tick(now){
-    const dt = (now - last) / 1000;
-    last = now;
-    if(!encima && aLaVista){
-      pos = (pos + VELOCIDAD * dt) % setW;
-      mover();
-    }
-    requestAnimationFrame(tick);
-  });
-})();
-
-/* ─────────── 11. PROYECTOS: render + filtros ─────────── */
-(function projects(){
-  const grid = document.getElementById('projGrid');
-  const filtersEl = document.getElementById('filters');
-  const empty = document.getElementById('projEmpty');
-  const more = document.getElementById('projMore');
-  if(!grid || typeof PROYECTOS === 'undefined') return;
-
-  // Clientes reales (pagos) en la sección principal - el resto son
-  // ejemplos hechos por Deploy para mostrar capacidad, y quedan atrás
-  // del link "Ver sitios de ejemplo" más abajo (ver projExamplesToggle).
-  const CLIENTES = PROYECTOS.filter(p => p.cliente);
-
-  const LIMIT = 3;
-  let expanded = false;
-
-  /* Mocks dibujados en CSS según el tipo de proyecto */
-  const mocks = {
-    landing: `<div class="mock__body">
-        <div class="mock__h"></div><div class="mock__l"></div><div class="mock__l"></div>
-        <div class="mock__row"><div class="mock__pill"></div><div class="mock__pill mock__pill--o"></div></div>
-      </div>`,
-    shop: `<div class="mock__body">
-        <div class="mock__h2"></div><div class="mock__l"></div>
-        <div class="mock__cards"><span></span><span></span><span></span></div>
-        <div class="mock__row"><div class="mock__pill"></div></div>
-      </div>`,
-    app: `<div class="mock__body">
-        <div class="mock__h2"></div>
-        <div class="mock__cards"><span></span><span></span></div>
-        <div class="mock__l"></div><div class="mock__l"></div>
-        <div class="mock__row"><div class="mock__pill mock__pill--o"></div><div class="mock__pill"></div></div>
-      </div>`,
-    brand: `<div class="mock__body">
-        <div class="mock__row"><div class="mock__pill"></div><div class="mock__pill mock__pill--o"></div></div>
-        <div class="mock__h"></div><div class="mock__l"></div>
-        <div class="mock__cards"><span></span><span></span><span></span></div>
-      </div>`
-  };
-
-  const shot = (p) => {
-    if(p.imagen){
-      return `<img src="${esc(p.imagen)}" alt="Captura del sitio ${esc(p.nombre)}" loading="lazy" />`;
-    }
-    const host = p.url
-      ? esc(p.url.replace(/^https?:\/\//, '').replace(/\/$/, ''))
-      : `${esc(p.nombre.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}.com`;
-    return `<div class="mock">
-      <div class="mock__bar"><i></i><i></i><i></i>
-        <div class="mock__url">${host}</div>
-      </div>
-      ${mocks[p.mock] || mocks.landing}
-    </div>`;
-  };
-
-  const card = (p) => `
-    <article class="proj" data-cat="${esc(p.categoria)}">
-      <div class="proj__shot">${shot(p)}</div>
-      <div class="proj__body">
-        <div class="proj__meta">
-          <span class="proj__cat">${esc(p.categoria)}</span>
-          <span class="proj__year">${esc(p.anio)}</span>
-        </div>
+  const slide = p => `
+    <article class="pf__slide">
+      <a class="pf__shot" href="${esc(p.url || '#')}" target="_blank" rel="noopener" aria-label="Ver el sitio de ${esc(p.nombre)}">
+        <img src="${esc(p.imagen)}" alt="Captura del sitio ${esc(p.nombre)}" loading="lazy" />
+      </a>
+      <div class="pf__info">
+        <div class="pf__meta mono"><span>${esc(p.categoria)}</span><span class="pf__dot" aria-hidden="true">·</span><span>${esc(p.anio)}</span><span class="pf__dot" aria-hidden="true">·</span><span class="pf__flag${p.cliente ? ' pf__flag--client' : ''}">${p.cliente ? 'Cliente real' : 'Ejemplo'}</span></div>
         <h3>${esc(p.nombre)}</h3>
         <p>${esc(p.desc)}</p>
-        <div class="proj__tags">${(p.tags || []).map(t => `<span>${esc(t)}</span>`).join('')}</div>
-        ${p.url
-          ? `<a class="proj__link" href="${esc(p.url)}" target="_blank" rel="noopener">
-               Ver sitio en vivo <span>→</span></a>`
-          : `<span class="proj__link" style="color:var(--stone)">Caso de estudio · próximamente</span>`}
+        <div class="pf__tags">${(p.tags || []).map(t => `<span>${esc(t)}</span>`).join('')}</div>
+        ${p.url ? `<a class="pf__link mono" href="${esc(p.url)}" target="_blank" rel="noopener">Ver sitio en vivo <span>→</span></a>` : ''}
       </div>
     </article>`;
 
-  const cats = ['Todos', ...new Set(CLIENTES.map(p => p.categoria))];
-  filtersEl.innerHTML = cats.map((c, i) => `
-    <button class="filter${i === 0 ? ' is-active' : ''}" data-filter="${esc(c)}" role="tab"
-      aria-selected="${i === 0}">${esc(c)}
-      <span style="opacity:.5">${c === 'Todos' ? CLIENTES.length : CLIENTES.filter(p => p.categoria === c).length}</span>
-    </button>`).join('');
+  const count = document.getElementById('pfCount');
+  const prev = document.getElementById('pfPrev');
+  const next = document.getElementById('pfNext');
+  const root = document.getElementById('pf');
+  const filtersEl = document.getElementById('pfFilters');
+  const AUTO_MS = 6500;
+  let items = todos, i = 0, timer = null, pausado = false, visible = false;
+  const pad = n => String(n).padStart(2, '0');
 
-  const render = (cat) => {
-    const list = cat === 'Todos' ? CLIENTES : CLIENTES.filter(p => p.categoria === cat);
-    const visible = expanded ? list : list.slice(0, LIMIT);
-    const hiddenCount = list.length - visible.length;
-
-    grid.innerHTML = visible.map(card).join('');
-    [...grid.children].forEach((el, i) => { el.style.animationDelay = `${i * 55}ms`; });
-    empty.hidden = list.length > 0;
-
-    more.hidden = hiddenCount <= 0;
-    more.innerHTML = hiddenCount > 0
-      ? `<button type="button">Ver todos los proyectos <span>→</span></button>`
-      : '';
+  const precargar = n => { const im = new Image(); im.src = items[(n + items.length) % items.length].imagen; };
+  const go = n => {
+    i = (n + items.length) % items.length;
+    track.style.transform = `translateX(${-i * 100}%)`;
+    count.textContent = `${pad(i + 1)}/${pad(items.length)}`;
+    precargar(i + 1);
+    reiniciar();
   };
+  function reiniciar(){
+    clearInterval(timer);
+    if(REDUCED || items.length < 2) return;
+    timer = setInterval(() => { if(!pausado && visible && !document.hidden) go(i + 1); }, AUTO_MS);
+  }
+  function mostrar(lista){
+    items = lista;
+    track.innerHTML = items.map(slide).join('');
+    const solo = items.length < 2;
+    prev.hidden = solo; next.hidden = solo;
+    go(0);
+  }
 
+  // Filtros por categoría (los botones se arman solos con lo que haya en projects.js)
+  const cats = [...new Set(todos.map(p => p.categoria))];
+  const botones = [['Todos', todos], ...cats.map(c => [c, todos.filter(p => p.categoria === c)])];
+  filtersEl.innerHTML = botones.map(([nombre, lista], k) =>
+    `<button type="button" class="filter${k === 0 ? ' is-active' : ''}" data-k="${k}">${esc(nombre)} <span>${lista.length}</span></button>`).join('');
   filtersEl.addEventListener('click', e => {
     const btn = e.target.closest('.filter');
     if(!btn) return;
-    expanded = false;
-    filtersEl.querySelectorAll('.filter').forEach(b => {
-      const on = b === btn;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-selected', String(on));
-    });
-    render(btn.dataset.filter);
+    filtersEl.querySelectorAll('.filter').forEach(b => b.classList.toggle('is-active', b === btn));
+    mostrar(botones[+btn.dataset.k][1]);
   });
 
-  more.addEventListener('click', e => {
-    if(!e.target.closest('button')) return;
-    expanded = true;
-    render(filtersEl.querySelector('.filter.is-active')?.dataset.filter || 'Todos');
+  mostrar(todos);
+  prev.addEventListener('click', () => go(i - 1));
+  next.addEventListener('click', () => go(i + 1));
+
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: .35 }).observe(root);
+  ['pointerenter', 'focusin'].forEach(ev => root.addEventListener(ev, () => pausado = true));
+  ['pointerleave', 'focusout'].forEach(ev => root.addEventListener(ev, () => pausado = false));
+
+  root.setAttribute('tabindex', '0');
+  root.addEventListener('keydown', e => {
+    if(e.key === 'ArrowLeft') go(i - 1);
+    if(e.key === 'ArrowRight') go(i + 1);
   });
 
-  render('Todos');
+  // Deslizar (touch / mouse) cambia de proyecto
+  let x0 = null;
+  root.addEventListener('pointerdown', e => { if(!e.target.closest('.filter')) x0 = e.clientX; });
+  root.addEventListener('pointerup', e => {
+    if(x0 === null) return;
+    const dx = e.clientX - x0; x0 = null;
+    if(Math.abs(dx) > 60) go(i + (dx < 0 ? 1 : -1));
+  });
 })();
 
 /* ─────────── 12. FORMULARIO ─────────── */

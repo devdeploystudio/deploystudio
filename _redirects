@@ -6,3 +6,7 @@
 # contra ese redirect (ver el gotcha de "Página con redirección" en el
 # MD de Search Console). Ver worker/contract.js y js/firmar-contrato.js.
 /contrato/firmar-contrato/:id  /contrato/firmar-contrato?id=:id  200
+
+# La página /proyectos se retiró: los proyectos (reales y ejemplos) viven en
+# el bloque "Proyectos" del home.
+/proyectos  /#proyectos  301

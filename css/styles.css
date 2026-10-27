@@ -69,6 +69,9 @@ body{
   line-height:1.55;
   letter-spacing:-.011em;
   overflow-x:hidden;
+  /* clip (no hidden): corta igual lo que sobra a los lados pero no convierte al
+     body en contenedor de scroll, que rompía el position:sticky del hero. */
+  overflow-x:clip;
   -webkit-font-smoothing:antialiased;
 }
 
@@ -186,8 +189,13 @@ a{color:inherit;text-decoration:none}
   border:1px solid transparent;transition:.25s var(--ease);
 }
 .nav__idx{font-size:10px;color:var(--stone);transition:color .25s}
-.nav__links a:hover{border-color:var(--mist);background:rgba(13,13,13,.03)}
-.nav__links a:hover .nav__idx,.nav__links a.is-active .nav__idx{color:var(--lime)}
+@media (hover: hover) and (pointer: fine) {
+  .nav__links a:hover{border-color:var(--mist);background:rgba(13,13,13,.03)}
+}
+.nav__links a.is-active .nav__idx{color:var(--lime)}
+@media (hover: hover) and (pointer: fine) {
+  .nav__links a:hover .nav__idx{color:var(--lime)}
+}
 .nav__links a.is-active{border-color:var(--mist)}
 
 /* ══════════════ BOTONES ══════════════ */
@@ -205,18 +213,28 @@ a{color:inherit;text-decoration:none}
   background:var(--lime);transform:translateY(101%);
   transition:transform .42s var(--ease);
 }
-.btn:hover::before{transform:translateY(0)}
-.btn:hover{color:var(--ink);transform:translateY(-2px)}
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover::before{transform:translateY(0)}
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover{color:var(--ink);transform:translateY(-2px)}
+}
 .btn:active{transform:translateY(0)}
 .btn__arrow{display:inline-block;transition:transform .3s var(--ease)}
-.btn:hover .btn__arrow{transform:translateX(4px)}
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover .btn__arrow{transform:translateX(4px)}
+}
 
 .btn--lime{--bg:var(--lime);--fg:var(--ink)}
 .btn--lime::before{background:var(--ink)}
-.btn--lime:hover{color:var(--lime)}
+@media (hover: hover) and (pointer: fine) {
+  .btn--lime:hover{color:var(--lime)}
+}
 
 .btn--ghost{--bg:transparent;--fg:var(--ink);border-color:var(--ink)}
-.btn--ghost:hover{color:var(--ink)}
+@media (hover: hover) and (pointer: fine) {
+  .btn--ghost:hover{color:var(--ink)}
+}
 
 .btn--sm{padding:10px 18px;font-size:13.5px}
 .btn--lg{padding:17px 30px;font-size:15.5px}
@@ -267,7 +285,23 @@ a{color:inherit;text-decoration:none}
 .hero__tag{
   display:inline-flex;align-items:center;gap:9px;
   font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;
-  color:var(--stone);margin-bottom:20px;
+  color:#555555;margin-bottom:20px;
+  padding-bottom:8px;border-bottom:1px solid var(--lime);
+}
+/* Fondo levemente cuadriculado, desvanecido hacia arriba a la derecha
+   (donde queda la consola) - mismo recurso que usa la v2. Va en el
+   <main> y no en .hero porque .hero tiene ancho máximo y overflow:hidden:
+   ahí la cuadrícula se cortaba a los costados en pantallas anchas. */
+main:has(> .hero){position:relative}
+main:has(> .hero)::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:100vh;height:100svh;
+  z-index:0;pointer-events:none;opacity:.7;
+  background-image:
+    linear-gradient(rgba(13,13,13,.14) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(13,13,13,.14) 1px,transparent 1px);
+  background-size:72px 72px;
+  -webkit-mask-image:radial-gradient(ellipse 80% 70% at 75% 30%,#000 5%,transparent 70%);
+  mask-image:radial-gradient(ellipse 80% 70% at 75% 30%,#000 5%,transparent 70%);
 }
 /* El anillo que "explota" y se desvanece era un box-shadow animado (spread
    0→9px + alpha .7→0): mismo efecto exacto, pero moviendo un ::after con
@@ -371,6 +405,27 @@ a{color:inherit;text-decoration:none}
 }
 @keyframes blink{50%{opacity:0}}
 
+/* Portada en dos columnas (copy a la izquierda, consola a la derecha) -
+   solo en escritorio; abajo de 1000px queda apilada como siempre. Desde
+   1360x680 la portada mide EXACTAMENTE el alto de la pantalla. */
+@media (min-width:1000px){
+  .hero__inner{
+    max-width:none;display:grid;align-items:center;
+    grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr);
+    gap:clamp(40px,6vw,72px);
+  }
+  .hero__title{font-size:clamp(48px,6.2vw,104px)}
+  .hero__actions{margin-bottom:0}
+  .terminal{max-width:none}
+  .terminal__body{
+    padding:clamp(18px,3vw,32px);font-size:clamp(12.5px,1.15vw,15.5px);
+    line-height:1.9;min-height:12em;
+  }
+}
+@media (min-width:1360px) and (min-height:680px){
+  .hero{height:100svh;min-height:0}
+}
+
 /* ══════════════ MARQUEE ══════════════
    Mismo texto/animación de siempre, con dos retoques para que se sienta
    más prolijo: mask-image en los bordes (el texto se desvanece antes de
@@ -387,7 +442,9 @@ a{color:inherit;text-decoration:none}
   display:flex;align-items:center;gap:40px;width:max-content;
   animation:scroll 34s linear infinite;
 }
-.marquee:hover .marquee__track{animation-play-state:paused}
+@media (hover: hover) and (pointer: fine) {
+  .marquee:hover .marquee__track{animation-play-state:paused}
+}
 .marquee__track span{
   font-size:clamp(18px,2.6vw,32px);font-weight:600;letter-spacing:-.035em;
   color:var(--paper);white-space:nowrap;
@@ -477,7 +534,7 @@ a{color:inherit;text-decoration:none}
   line-height:.98;letter-spacing:-.05em;margin-bottom:22px;
 }
 .section__title em{font-style:normal}
-.section__lead{font-size:15px;color:var(--stone);max-width:52ch}
+.section__lead{font-size:15px;color:#555555;max-width:52ch}
 
 /* ══════════════ SERVICIOS ══════════════ */
 /* Línea que se completa con el scroll (initServiciosProgress en
@@ -486,11 +543,9 @@ a{color:inherit;text-decoration:none}
    scrolleando normal, solo este filito de abajo del eyebrow se llena a
    medida que la sección pasa por pantalla. Reemplaza el border-bottom
    estático del eyebrow (ver .eyebrow en general) solo acá. */
-#servicios .eyebrow{border-bottom-color:transparent}
-#servicios .eyebrow__progress{
-  position:absolute;left:0;bottom:-1px;width:100%;height:1px;
-  background:var(--lime);transform:scaleX(0);transform-origin:left;
-}
+/* La sección ahora mide una pantalla fija: el filo del eyebrow queda
+   estático (lima, como los demás) y el relleno por scroll ya no se usa. */
+#servicios .eyebrow__progress{display:none}
 /* Pestañas: sitios web / identidad */
 .svcs__tabs{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
 .svcs__tab{
@@ -500,7 +555,9 @@ a{color:inherit;text-decoration:none}
   transition:.28s var(--ease);
 }
 .svcs__tab span{opacity:.5;margin-left:6px}
-.svcs__tab:hover{border-color:var(--ink);color:var(--ink)}
+@media (hover: hover) and (pointer: fine) {
+  .svcs__tab:hover{border-color:var(--ink);color:var(--ink)}
+}
 .svcs__tab.is-active{background:var(--ink);border-color:var(--ink);color:var(--lime)}
 
 /* Escenario: tarjetas a la izquierda, notebook a la derecha */
@@ -609,7 +666,9 @@ a{color:inherit;text-decoration:none}
   border:1px solid var(--mist);border-radius:calc(var(--r) - 2px);
   transition:border-color .3s var(--ease);
 }
-.svc-card:hover::before{border-color:var(--stone)}
+@media (hover: hover) and (pointer: fine) {
+  .svc-card:hover::before{border-color:var(--stone)}
+}
 .svc-card.is-active{
   background:rgba(255,255,255,.7);
   box-shadow:0 20px 48px -32px rgba(13,13,13,.45);
@@ -653,15 +712,16 @@ a{color:inherit;text-decoration:none}
   line-height:1.5;color:var(--stone);margin-top:0;
 }
 /* Controles */
-.rail__ctrl{display:flex;align-items:center}
-.rail__track{flex:1;height:2px;background:var(--mist);position:relative;overflow:hidden}
-/* scaleX (no width): mismo relleno de siempre, animando una propiedad
-   compositor-only en vez de una que dispara layout en cada tarjeta. */
-.rail__track span{
-  position:absolute;left:0;top:0;height:100%;width:100%;
-  background:var(--ink);transform:scaleX(.2);transform-origin:left;
-  transition:transform .35s var(--ease);
+.rail__ctrl{display:flex;align-items:center;margin-bottom:clamp(10px,1.8svh,16px)}
+/* Un segmento recto por servicio; a medida que se pasan quedan en verde */
+.rail__track{flex:1;display:flex;gap:6px}
+.rail__seg{flex:1;height:14px;display:grid;align-items:center;padding:0;background:none;border:0;cursor:pointer}
+.rail__seg span{display:block;height:5px;background:rgba(13,13,13,.16);transition:background .25s}
+@media (hover: hover) and (pointer: fine) {
+  .rail__seg:hover span{background:rgba(13,13,13,.32)}
 }
+.rail__seg.is-done span{background:var(--lime)}
+.rail__seg.is-on span{background:var(--lime)}
 .rail__count{font-size:11px;color:var(--stone);flex:none;margin-right:6px}
 .rail__btn{
   width:38px;height:38px;flex:none;display:grid;place-items:center;
@@ -670,11 +730,19 @@ a{color:inherit;text-decoration:none}
 }
 .rail__btn svg{width:15px;height:15px;fill:none;stroke:var(--ink);stroke-width:1.6;
   stroke-linecap:round;stroke-linejoin:round;transition:stroke .25s}
-.rail__btn:hover{background:var(--ink);border-color:var(--ink)}
-.rail__btn:hover svg{stroke:var(--lime)}
+@media (hover: hover) and (pointer: fine) {
+  .rail__btn:hover{background:var(--ink);border-color:var(--ink)}
+}
+@media (hover: hover) and (pointer: fine) {
+  .rail__btn:hover svg{stroke:var(--lime)}
+}
 .rail__btn:disabled{opacity:.3;cursor:default}
-.rail__btn:disabled:hover{background:transparent;border-color:var(--mist)}
-.rail__btn:disabled:hover svg{stroke:var(--ink)}
+@media (hover: hover) and (pointer: fine) {
+  .rail__btn:disabled:hover{background:transparent;border-color:var(--mist)}
+}
+@media (hover: hover) and (pointer: fine) {
+  .rail__btn:disabled:hover svg{stroke:var(--ink)}
+}
 
 /* ── Notebook ── */
 /* Escena 3D real: la tapa y el teclado comparten la línea de bisagra,
@@ -1254,7 +1322,9 @@ a{color:inherit;text-decoration:none}
   background:none;border:1px solid var(--mist);border-radius:100px;
   padding:8px 15px;cursor:pointer;transition:.25s var(--ease);
 }
-.laptop__toggle:hover{border-color:var(--ink);color:var(--ink)}
+@media (hover: hover) and (pointer: fine) {
+  .laptop__toggle:hover{border-color:var(--ink);color:var(--ink)}
+}
 
 /* Pictograma del switcher: un rectángulo ancho (desktop) y uno angosto
    (mobile) lado a lado. El que representa la vista actual va sólido en
@@ -1304,7 +1374,9 @@ a{color:inherit;text-decoration:none}
   cursor:pointer;transition:.25s var(--ease);
   display:flex;align-items:center;justify-content:center;
 }
-.lightbox__close:hover,.lightbox__nav:hover{background:#fff;color:var(--ink);border-color:#fff}
+@media (hover: hover) and (pointer: fine) {
+  .lightbox__close:hover,.lightbox__nav:hover{background:#fff;color:var(--ink);border-color:#fff}
+}
 .lightbox__close{
   position:absolute;top:20px;right:20px;
   width:44px;height:44px;font-size:18px;line-height:1;
@@ -1365,38 +1437,18 @@ a{color:inherit;text-decoration:none}
   color:var(--ink);padding:13px 28px;border:1px solid var(--lime);
   border-radius:100px;background:var(--lime);transition:.28s var(--ease);
 }
-.proj-viewall:hover{background:var(--ink);border-color:var(--ink);color:var(--lime)}
+@media (hover: hover) and (pointer: fine) {
+  .proj-viewall:hover{background:var(--ink);border-color:var(--ink);color:var(--lime)}
+}
 .proj-viewall .btn__arrow{transition:transform .3s var(--ease)}
-.proj-viewall:hover .btn__arrow{transform:translateX(5px)}
+@media (hover: hover) and (pointer: fine) {
+  .proj-viewall:hover .btn__arrow{transform:translateX(5px)}
+}
 .svcs__note{
   font-size:12.5px;line-height:1.6;color:var(--stone);
   padding-left:14px;border-left:1px solid var(--lime);
   max-width:46ch;
 }
-
-/* ══════════════ A QUIÉN APUNTAMOS ══════════════ */
-/* Mismo tratamiento que .svcs__note (nota chica, mono, con el filo lime) —
-   la diferencia es que acá va suelta después de .steps, no en un grid
-   compartido con otro elemento, así que solo necesita margin-top. */
-.audience__note{
-  font-size:12.5px;line-height:1.6;color:var(--stone);
-  padding-left:14px;border-left:1px solid var(--lime);
-  max-width:46ch;margin-top:32px;
-}
-
-/* Banner al analizador gratis (diagnostico.html) - bloque propio, no
-   metido dentro de una card del carrusel, para que no dependa de que el
-   visitante llegue a scrollear justo hasta esa tarjeta. */
-.audience__audit-banner{
-  display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;
-  margin-top:32px;padding:22px 28px;
-  border:1px solid var(--mist);border-radius:var(--r);
-  background:rgba(255,255,255,.7);
-  transition:border-color .3s,box-shadow .35s var(--ease);
-}
-.audience__audit-banner:hover{border-color:var(--ink);box-shadow:0 20px 46px -30px rgba(13,13,13,.4)}
-.audience__audit-banner h3{font-size:18px;font-weight:600;letter-spacing:-.02em;margin-bottom:6px}
-.audience__audit-banner p{font-size:14px;color:#5a5a5a;max-width:46ch}
 
 /* ══════════════ SERVICIOS · BANNER DE IDENTIDAD ══════════════
    Mismo tratamiento que .audience__audit-banner ("Para quién"): card
@@ -1412,13 +1464,17 @@ a{color:inherit;text-decoration:none}
   border:1px solid var(--mist);
   transition:border-color .3s,box-shadow .35s var(--ease);
 }
-.svcs__identity-banner:hover{border-color:var(--ink);box-shadow:0 20px 46px -30px rgba(13,13,13,.4)}
+@media (hover: hover) and (pointer: fine) {
+  .svcs__identity-banner:hover{border-color:var(--ink);box-shadow:0 20px 46px -30px rgba(13,13,13,.4)}
+}
 .svcs__identity-banner-thumb{
   flex-shrink:0;width:180px;padding:0;
   border:1px solid var(--mist);border-radius:var(--r);overflow:hidden;
   background:none;cursor:pointer;opacity:.94;transition:opacity .25s var(--ease);
 }
-.svcs__identity-banner-thumb:hover{opacity:1}
+@media (hover: hover) and (pointer: fine) {
+  .svcs__identity-banner-thumb:hover{opacity:1}
+}
 .svcs__identity-banner-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 /* Mismo patrón que .audience__audit-banner: texto a la izquierda, botón a
    la derecha (nada de apilado) - acá adentro de flex:1, al lado de la
@@ -1462,7 +1518,9 @@ a{color:inherit;text-decoration:none}
   width:100%;height:100%;object-fit:cover;display:block;
   transition:transform .7s var(--ease);
 }
-.about__media:hover img{transform:scale(1.045)}
+@media (hover: hover) and (pointer: fine) {
+  .about__media:hover img{transform:scale(1.045)}
+}
 
 /* Versión angosta de .baseline (la de abajo de todo sigue igual: bloque
    suelto de ancho completo con su propia barra). Acá, al vivir adentro de
@@ -1501,8 +1559,10 @@ a{color:inherit;text-decoration:none}
   background:rgba(255,255,255,.7);
   transition:border-color .3s,box-shadow .35s var(--ease);
 }
-.team__card:hover{
+@media (hover: hover) and (pointer: fine) {
+  .team__card:hover{
   border-color:var(--ink);box-shadow:0 20px 46px -30px rgba(13,13,13,.4);
+}
 }
 .team__photo{
   width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none;
@@ -1515,38 +1575,347 @@ a{color:inherit;text-decoration:none}
 }
 .team__info p{font-size:13.5px;line-height:1.55;color:#5a5a5a}
 
-/* ══════════════ A QUIÉN APUNTAMOS ══════════════ */
+/* ══════════════ A QUIÉN APUNTAMOS ══════════════
+   Mosaico de 6 celdas (5 casos + "no te viste en ninguno"), esquinas casi
+   rectas como el resto del sitio. Colores alternados lima / tinta / papel,
+   cada celda con su ícono. */
 .audience .section__head{margin-bottom:0}
-.audience__lead-row{
-  display:flex;align-items:flex-end;justify-content:space-between;
-  gap:24px;margin-bottom:var(--gap-head);
+.audience__lead{color:#555555;margin-bottom:var(--gap-head)}
+
+.who{
+  list-style:none;display:grid;gap:clamp(12px,1.4vw,18px);
+  grid-template-columns:1fr;
 }
-.audience__ctrl{display:flex;gap:10px;flex:none}
-.audience__viewport{
-  overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;
-  -webkit-user-select:none;
+@media (min-width:620px){.who{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1040px){.who{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.who > li{display:flex}
+.tile{
+  position:relative;flex:1;display:flex;flex-direction:column;justify-content:space-between;
+  gap:24px;min-height:clamp(210px,18vw,260px);padding:clamp(18px,2vw,28px);
+  border-radius:var(--r);overflow:hidden;
+  transition:transform .4s var(--ease),box-shadow .4s var(--ease);
 }
-.audience__viewport.is-dragging{cursor:grabbing}
-.audience__track{
-  list-style:none;display:flex;gap:clamp(16px,2vw,24px);width:max-content;
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover{transform:translateY(-4px);box-shadow:0 24px 46px -30px rgba(13,13,13,.5)}
 }
-.audience__card{
-  flex:0 0 clamp(240px,32vw,300px);
-  border:1px solid var(--mist);border-radius:var(--r);padding:24px;
+.tile__top{display:flex;justify-content:space-between;align-items:flex-start}
+.tile__ico{display:grid;place-items:center;width:46px;height:46px;border-radius:var(--r)}
+.tile__ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tile__arrow{
+  width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round;transition:transform .35s var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover .tile__arrow{transform:translate(4px,-4px)}
+}
+.tile__body{display:grid;gap:8px}
+/* Títulos y descripciones con el mismo alto en todas las celdas (2 renglones
+   cada uno), aunque el texto de alguna sea más corto. */
+.tile h3{font-size:clamp(18px,1.55vw,22px);font-weight:600;letter-spacing:-.025em;line-height:1.15;min-height:2.3em}
+.tile p{font-size:14px;line-height:1.45;min-height:2.9em}
+.tile__tag{font-size:11.5px;margin-top:4px}
+
+.tile--lime{background:var(--lime);color:var(--ink)}
+.tile--lime .tile__ico{background:var(--ink);color:var(--lime)}
+.tile--lime p{color:rgba(13,13,13,.78)}
+.tile--ink{background:var(--ink);color:var(--paper)}
+.tile--ink .tile__ico{background:var(--lime);color:var(--ink)}
+.tile--ink p{color:var(--stone)}
+.tile--ink .tile__tag{color:var(--lime)}
+.tile--paper{background:rgba(255,255,255,.7);color:var(--ink);border:1px solid var(--mist)}
+.tile--paper .tile__ico{background:var(--lime);color:var(--ink)}
+.tile--paper p{color:#5a5a5a}
+.tile--paper .tile__tag{color:#555555}
+
+/* ══════════════ BLOQUES A PANTALLA COMPLETA ══════════════
+   Los bloques con clase .fs miden EXACTAMENTE el alto de la pantalla en
+   escritorio (desde 1360x680) y el contenido se dimensiona con svh para
+   que entre. En pantallas más chicas queda el alto natural de siempre.
+   Si se agrega contenido a un bloque, volver a probar a 1366x768,
+   1440x900 y 1920x1080. */
+@media (min-width:1360px) and (min-height:680px){
+  .fs{
+    height:100vh;height:100svh;min-height:0;overflow:hidden;
+    display:flex;flex-direction:column;justify-content:center;
+    padding-top:clamp(84px,11svh,116px);padding-bottom:clamp(28px,5svh,60px);
+  }
+  #para-quien .section__title{font-size:clamp(30px,min(4.4vw,6.6svh),64px)}
+  #para-quien .audience__lead{margin-bottom:clamp(14px,3svh,32px);max-width:none}
+  #para-quien .tile__tag{margin-top:0}
+  #para-quien .who{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr);max-height:calc(100svh * .6)}
+  #para-quien .tile{min-height:0;gap:clamp(8px,1.6svh,18px);padding:clamp(14px,2.2svh,26px)}
+  #para-quien .tile__ico{width:clamp(36px,5.2svh,46px);height:clamp(36px,5.2svh,46px)}
+  #para-quien .tile__ico svg{width:clamp(18px,2.6svh,24px);height:clamp(18px,2.6svh,24px)}
+  #para-quien .tile h3{font-size:clamp(16px,min(1.5vw,2.8svh),21px)}
+  #para-quien .tile p{font-size:clamp(12.5px,1.6svh,14px);line-height:1.35;min-height:2.7em}
+}
+
+/* ══════════════ SERVICIOS · pantalla completa ══════════════
+   Letras en gris más oscuro (#555) en vez del gris clarito. */
+.svcs__lead{color:#555555}
+.svcs__note{color:#555555}
+.svc-card__sub,.svc-card__k,.svc-card__disclaimer,.svc-card__meta b,.rail__count{color:#6a6a6a}
+
+@media (min-width:1360px) and (min-height:680px){
+  #servicios .section__head{margin-bottom:clamp(10px,2svh,22px)}
+  #servicios .section__title{font-size:clamp(28px,min(4.2vw,6.2svh),60px)}
+  #servicios .svcs__stage{
+    flex:1;min-height:0;margin-bottom:0;
+    grid-template-rows:auto minmax(0,1fr) auto;
+  }
+  #servicios .rail__head{margin-bottom:clamp(8px,1.2svh,14px)}
+  #servicios .rail__ctrl{margin-bottom:clamp(8px,1.2svh,16px)}
+  #servicios .rail-wrap{display:flex;flex-direction:column;min-height:0}
+  #servicios .rail{flex:1;min-height:0;padding-bottom:2px}
+  #servicios .svc-card{
+    gap:clamp(4px,.9svh,9px);padding:clamp(10px,1.6svh,22px) clamp(14px,1.4vw,20px);overflow:hidden;
+  }
+  #servicios .svc-card h3{font-size:clamp(17px,min(1.7vw,3.3svh),21px)}
+  #servicios .svc-card__desc{font-size:clamp(12px,1.6svh,13.8px);line-height:1.45}
+  #servicios .svc-card__ex{font-size:clamp(10.5px,1.4svh,11.5px);padding-top:clamp(6px,1.1svh,11px);line-height:1.4}
+  #servicios .svc-card__k{margin-top:0}
+  #servicios .svc-card__list{gap:clamp(2px,.6svh,7px)}
+  #servicios .svc-card__list li{font-size:clamp(11.5px,1.55svh,12.8px);line-height:1.35}
+  #servicios .svc-card__meta{padding-top:clamp(6px,1.2svh,14px)}
+  #servicios .svcs__note{margin-top:clamp(6px,1.4svh,18px)}
+  /* La bajada de arriba y la fila de abajo (botón + tipo de sitio) miden lo
+     mismo que la notebook: --lap-w la fija script.js (syncAnchoNotebook). */
+  #servicios .svcs__lead,#servicios .laptop__tools{max-width:var(--lap-w,none)}
+}
+/* Pantallas bajas (ej. 1366x768): se saca la bajada y la aclaración para que entre todo */
+@media (min-width:1360px) and (min-height:680px) and (max-height:820px){
+  #servicios .svcs__lead{display:none}
+  #servicios .svc-card__disclaimer{display:none}
+  #servicios .rail__ctrl,#servicios .rail__head{margin-bottom:8px}
+  #servicios .svc-card{padding-top:12px;padding-bottom:12px}
+}
+
+/* ══════════════ SERVICIOS 2 · SIEMPRE INCLUIMOS ══════════════ */
+.incluye .section__head{margin-bottom:0}
+.incluye__lead{color:#555555;margin-bottom:var(--gap-head)}
+.incl{
+  list-style:none;display:grid;grid-template-columns:1fr;
+  border-top:1px solid var(--mist);border-left:1px solid var(--mist);
+  margin-bottom:var(--gap-head);
+}
+@media (min-width:620px){.incl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1040px){.incl{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.incl li{
+  display:flex;align-items:center;gap:16px;
+  padding:clamp(16px,1.8vw,24px);
+  border-right:1px solid var(--mist);border-bottom:1px solid var(--mist);
   background:rgba(255,255,255,.7);
-  transition:border-color .3s,box-shadow .35s var(--ease);
+  font-size:15px;font-weight:500;line-height:1.35;
+  transition:background .25s;
 }
-.audience__card:hover{
-  border-color:var(--ink);box-shadow:0 20px 46px -30px rgba(13,13,13,.4);
+@media (hover: hover) and (pointer: fine) {
+  .incl li:hover{background:#fff}
 }
-.audience__n{
-  display:block;font-size:13px;color:var(--stone);margin-bottom:14px;
-  transition:color .35s;
+.incl__ico{
+  flex:none;display:grid;place-items:center;width:40px;height:40px;
+  background:var(--lime);color:var(--ink);border-radius:var(--r);
 }
-.audience__card:hover .audience__n{color:var(--lime)}
-.audience__card h3{font-size:18px;font-weight:600;letter-spacing:-.02em;line-height:1.25;margin-bottom:10px}
-.audience__card p{font-size:14px;color:#5a5a5a;line-height:1.5;margin-bottom:14px}
-.audience__tag{font-size:11.5px;color:var(--stone)}
+.incl__ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* Tooltip al pasar el mouse (o enfocar con teclado / tocar) sobre cada ítem */
+.incl li{position:relative;cursor:default}
+.incl li:focus-visible{z-index:4}
+@media (hover: hover) and (pointer: fine) {
+  .incl li:hover{z-index:4}
+}
+.incl li:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.incl__tip{
+  position:absolute;left:50%;bottom:calc(100% + 10px);z-index:5;
+  width:max-content;max-width:min(300px,calc(100vw - 2 * var(--pad)));
+  padding:11px 14px;background:var(--ink);color:var(--paper);
+  border-radius:var(--r);font-size:12.5px;font-weight:400;line-height:1.45;
+  box-shadow:0 18px 36px -18px rgba(13,13,13,.6);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translate(-50%,6px);
+  transition:opacity .2s var(--ease),transform .25s var(--ease),visibility .2s;
+}
+.incl__tip::after{
+  content:'';position:absolute;left:50%;top:100%;width:10px;height:10px;
+  background:var(--ink);transform:translate(-50%,-5px) rotate(45deg);
+}
+.incl li:focus .incl__tip,.incl li:focus-within .incl__tip{
+  opacity:1;visibility:visible;transform:translate(-50%,0);
+}
+@media (hover: hover) and (pointer: fine) {
+  .incl li:hover .incl__tip{
+  opacity:1;visibility:visible;transform:translate(-50%,0);
+}
+}
+.incluye .svcs__identity-banner{margin-top:0}
+
+@media (min-width:1360px) and (min-height:680px){
+  #incluye .section__title{font-size:clamp(30px,min(4.4vw,6.6svh),64px)}
+  #incluye .incluye__lead{margin-bottom:clamp(14px,3svh,32px)}
+  #incluye .incl{margin-bottom:clamp(14px,3.4svh,36px)}
+  #incluye .incl li{padding:clamp(10px,1.8svh,24px) clamp(14px,1.6vw,22px);font-size:clamp(13px,1.8svh,16px)}
+  #incluye .incl__ico{width:clamp(32px,4.8svh,44px);height:clamp(32px,4.8svh,44px)}
+  #incluye .incl__ico svg{width:clamp(18px,2.6svh,24px);height:clamp(18px,2.6svh,24px)}
+  #incluye .svcs__identity-banner{padding:clamp(14px,2.6svh,26px) clamp(18px,2.2vw,30px)}
+  #incluye .svcs__identity-banner-thumb{width:clamp(170px,20vw,280px)}
+  #incluye .svcs__identity-banner-text h3{font-size:clamp(15px,min(1.5vw,2.8svh),20px)}
+}
+
+/* ══════════════ POST-DEPLOY ══════════════
+   4 tarjetas iguales en 2x2: la primera oscura, las otras claras, cada una
+   con su ícono. Esquinas casi rectas como el resto del sitio. */
+.support .section__head{margin-bottom:0}
+.support__lead{color:#555555;margin-bottom:var(--gap-head)}
+.post{list-style:none;display:grid;gap:clamp(12px,1.4vw,18px);grid-template-columns:1fr}
+@media (min-width:760px){.post{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.post__main,.post__item{
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+  gap:clamp(10px,1.6svh,16px);padding:clamp(18px,2.2vw,28px);
+  border-radius:var(--r);
+  transition:transform .4s var(--ease),box-shadow .4s var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .post__main:hover,.post__item:hover{transform:translateY(-4px);box-shadow:0 24px 46px -30px rgba(13,13,13,.5)}
+}
+.post__main{background:var(--ink);color:var(--paper)}
+.post__main p{color:var(--stone)}
+.post__main .post__tag{color:var(--lime)}
+.post__item{background:rgba(255,255,255,.7);border:1px solid var(--mist)}
+.post__item p{color:#5a5a5a}
+.post__item .post__tag{color:#555555}
+.post__ico{
+  flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:var(--r);
+  background:var(--lime);color:var(--ink);
+}
+.post__ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.post h3{font-size:clamp(18px,1.7vw,23px);font-weight:600;letter-spacing:-.025em;line-height:1.15;margin-bottom:8px}
+.post h3 .mono{font-size:12px;font-weight:500;margin-right:8px;vertical-align:middle;opacity:.7}
+.post p{font-size:14.5px;line-height:1.45}
+.post__tag{display:inline-block;margin-top:12px;font-size:11.5px}
+
+@media (min-width:1360px) and (min-height:680px){
+  #post-deploy .section__title{font-size:clamp(30px,min(4.4vw,6.6svh),64px)}
+  #post-deploy .support__lead{margin-bottom:clamp(14px,3svh,32px);max-width:none}
+  #post-deploy .post{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr);max-height:calc(100svh * .62)}
+  #post-deploy .post__main,#post-deploy .post__item{padding:clamp(14px,2.6svh,28px);gap:clamp(8px,1.4svh,16px);overflow:hidden}
+  #post-deploy .post__ico{width:clamp(36px,5.2svh,46px);height:clamp(36px,5.2svh,46px)}
+  #post-deploy .post__ico svg{width:clamp(18px,2.6svh,24px);height:clamp(18px,2.6svh,24px)}
+  #post-deploy .post h3{font-size:clamp(16px,min(1.5vw,2.9svh),22px);margin-bottom:clamp(4px,.8svh,8px)}
+  #post-deploy .post p{font-size:clamp(12.5px,1.65svh,14.5px);line-height:1.4}
+  #post-deploy .post__tag{margin-top:clamp(6px,1.2svh,12px)}
+}
+
+/* ══════════════ PROYECTOS · cards en grande ══════════════
+   De a un proyecto por vez, con la captura grande y la descripción al
+   costado. Se pasa con las flechas, el teclado o deslizando. */
+.projects .section__head{margin-bottom:0}
+.projects__lead{color:#555555;margin-bottom:clamp(14px,2vw,22px)}
+.pf{position:relative}
+.pf__viewport{overflow:hidden}
+.pf__track{display:flex;transition:transform .6s var(--ease)}
+.pf__slide{
+  flex:0 0 100%;min-width:0;display:grid;grid-template-columns:1fr;
+  gap:clamp(18px,3vw,44px);align-items:stretch;
+}
+.pf__shot{
+  display:block;overflow:hidden;aspect-ratio:16 / 10;
+  border:1px solid var(--mist);background:#fff;border-radius:var(--r);
+}
+.pf__shot img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;transition:transform .8s var(--ease)}
+@media (hover: hover) and (pointer: fine) {
+  .pf__shot:hover img{transform:scale(1.03)}
+}
+.pf__info{display:flex;flex-direction:column;justify-content:center;gap:clamp(10px,1.8svh,18px);padding-bottom:6px}
+.pf__meta{display:flex;align-items:baseline;gap:10px;font-size:11.5px;color:#555555;text-transform:uppercase;letter-spacing:.09em}
+.pf__meta span:first-child{padding-bottom:6px;border-bottom:1px solid var(--lime)}
+.pf__flag{padding:2px 8px;border:1px solid var(--mist);border-radius:100px;font-size:10.5px;letter-spacing:.06em}
+.pf__flag--client{background:var(--lime);border-color:var(--lime);color:var(--ink)}
+.pf__info h3{font-size:clamp(26px,3vw,44px);font-weight:700;letter-spacing:-.045em;line-height:1}
+.pf__info p{font-size:15px;line-height:1.5;color:#555555;max-width:46ch}
+.pf__tags{display:flex;flex-wrap:wrap;gap:6px}
+.pf__tags span{font-family:var(--font-mono);font-size:11px;color:#555555;border:1px solid var(--mist);padding:4px 10px;border-radius:100px}
+.pf__link{
+  align-self:flex-start;display:inline-flex;align-items:center;gap:8px;
+  font-size:13px;font-weight:600;color:var(--ink);
+  padding-bottom:4px;border-bottom:1px solid var(--lime);
+  transition:gap .3s var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pf__link:hover{gap:14px}
+}
+.pf__bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:clamp(14px,2.4svh,26px)}
+.pf__nav{display:flex;align-items:center;gap:8px}
+.pf__count{font-size:12px;color:#555555;margin-right:6px}
+.pf__links{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.pf__more{font-size:12.5px;color:#555555;transition:color .25s}
+@media (hover: hover) and (pointer: fine) {
+  .pf__more:hover{color:var(--ink)}
+}
+.pf__bar .proj-viewall{margin-top:0}
+.pf__filters{margin-bottom:var(--gap-head);justify-content:flex-start;gap:6px}
+.pf__filters .filter{padding:7px 12px;font-size:11.5px}
+@media (min-width:1000px){
+  .pf__slide{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}
+  .pf__shot{aspect-ratio:auto;height:100%;min-height:340px}
+  .pf__info{border-left:1px solid var(--mist);padding-left:clamp(20px,2.6vw,40px)}
+}
+@media (min-width:1360px) and (min-height:680px){
+  #proyectos .section__title{font-size:clamp(30px,min(4.4vw,6.6svh),64px)}
+  #proyectos .projects__lead{max-width:none;margin-bottom:clamp(10px,2svh,20px)}
+  #proyectos .pf__filters{margin-bottom:clamp(12px,2.4svh,26px)}
+  #proyectos .pf{flex:1;min-height:0;display:flex;flex-direction:column}
+  #proyectos .pf__viewport{flex:1;min-height:0}
+  #proyectos .pf__track{height:100%}
+  #proyectos .pf__shot{min-height:0}
+  #proyectos .pf__info p{font-size:clamp(13px,1.8svh,15.5px)}
+}
+
+/* ══════════════ CONTACTO + DIAGNÓSTICO (cierre del home) ══════════════
+   Una pantalla entera, de borde a borde, en blanco (le toca en la
+   alternancia de fondos y así se despega del footer negro): arriba
+   "¿Tenés un proyecto en mente?"; abajo, dentro de un rectángulo lima, el
+   analizador gratis de sitios. */
+.diag{position:relative;z-index:1;display:flex;flex-direction:column;background:var(--alt);color:var(--ink)}
+.diag__inner{
+  width:100%;max-width:calc(var(--max) + 2 * var(--pad));margin-inline:auto;
+  padding-inline:var(--pad);
+}
+.diag__top{padding-top:var(--sec);padding-bottom:clamp(36px,5vw,64px)}
+.diag__bottom{padding-bottom:var(--sec)}
+.diag .diag__main{display:flex;flex-direction:column;align-items:flex-start;gap:0}
+.diag__lead{color:#555555;max-width:46ch;margin-bottom:24px}
+.diag__bar{
+  display:grid;gap:clamp(16px,2.4vw,32px);align-items:center;
+  padding:clamp(18px,2.2vw,28px);background:var(--lime);color:var(--ink);border-radius:var(--r);
+}
+.diag__copy h3{font-size:18px;font-weight:600;letter-spacing:-.02em;margin-bottom:6px;color:var(--ink)}
+.diag__copy p{font-size:14px;color:var(--ink);max-width:52ch}
+.diag__form{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.diag__label{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink)}
+.diag__input{
+  width:100%;padding:13px 14px;font-size:15px;background:#fff;color:var(--ink);
+  border:1px solid var(--ink);border-radius:var(--r);outline:none;transition:box-shadow .25s;
+}
+.diag__input:focus{box-shadow:0 0 0 2px var(--ink)}
+/* Botón negro con letras blancas sobre el lima; al pasar el mouse se invierte (como en v2) */
+.diag__bottom .btn--lime{--bg:var(--ink);--fg:var(--paper)}
+.diag__bottom .btn--lime::before{background:var(--paper)}
+@media (hover: hover) and (pointer: fine) {
+  .diag__bottom .btn--lime:hover{color:var(--ink)}
+}
+@media (min-width:1000px){
+  .diag__bar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .diag__form{grid-template-columns:minmax(0,1fr) auto}
+  .diag__label{grid-column:1/-1}
+}
+@media (min-width:1360px) and (min-height:680px){
+  #diagnostico{height:100vh;height:100svh;overflow:hidden;padding:0}
+  /* El diagnóstico va pegado al bloque de arriba; lo que sobra del alto de
+     pantalla queda como margen abajo. */
+  #diagnostico .diag__top{padding-top:clamp(84px,11svh,116px);padding-bottom:clamp(20px,3.4svh,40px)}
+  #diagnostico .diag__bottom{padding-bottom:clamp(28px,5svh,60px)}
+  #diagnostico .diag__bar{padding:clamp(14px,2.6svh,28px) clamp(18px,2.2vw,30px)}
+  #diagnostico .section__title{font-size:clamp(34px,min(5.6vw,10svh),84px)}
+  #diagnostico .diag__lead{margin-bottom:clamp(14px,3svh,28px)}
+}
 
 /* ══════════════ PROCESO ══════════════ */
 .steps{list-style:none;counter-reset:s}
@@ -1556,7 +1925,9 @@ a{color:inherit;text-decoration:none}
   transition:padding-left .4s var(--ease);
 }
 .step:last-child{border-bottom:1px solid var(--mist)}
-.step:hover{padding-left:16px}
+@media (hover: hover) and (pointer: fine) {
+  .step:hover{padding-left:16px}
+}
 .step__n{
   font-size:clamp(28px,3.2vw,42px);font-weight:400;color:var(--stone);
   letter-spacing:-.04em;line-height:1;transition:color .35s;
@@ -1566,7 +1937,9 @@ a{color:inherit;text-decoration:none}
    abajo) - sin esto, esa grilla estática de después del pin quedaba con
    los números siempre grises y sin reaccionar al hover, porque un color
    puesto por JS gana por especificidad a esta regla. */
-.step:hover .step__n{color:var(--lime) !important}
+@media (hover: hover) and (pointer: fine) {
+  .step:hover .step__n{color:var(--lime) !important}
+}
 /* Sin transition de color en .step/h3/p a propósito: GSAP los controla
    directo (initProcesoDark en script.js) vía gsap.set/to - una
    transition de CSS en la misma propiedad compite con eso y cada
@@ -1653,7 +2026,9 @@ a{color:inherit;text-decoration:none}
 }
 .nav.is-dark .logo__word{color:var(--paper)}
 .nav.is-dark .nav__links a{color:var(--paper)}
-.nav.is-dark .nav__links a:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2)}
+@media (hover: hover) and (pointer: fine) {
+  .nav.is-dark .nav__links a:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2)}
+}
 .nav.is-dark .burger{border-color:rgba(255,255,255,.3)}
 .nav.is-dark .burger span{background:var(--paper)}
 
@@ -1672,51 +2047,6 @@ a{color:inherit;text-decoration:none}
    mismos márgenes que cualquier otra sección. */
 .section.support{overflow:hidden}
 
-/* Mismas flechas prev/next que "Para quién" (.audience__lead-row/ctrl),
-   en la misma posición: al lado de la bajada, arriba del carrusel. */
-.support__lead-row{
-  display:flex;align-items:flex-end;justify-content:space-between;
-  gap:24px;margin-bottom:var(--gap-head);
-}
-.support__ctrl{display:flex;gap:10px;flex:none}
-
-/* Carrusel infinito, misma estructura que .audience__viewport/track de
-   "Para quién": .support__viewport recorta (overflow:hidden) y
-   .support__grid se mueve entero por transform (no scroll nativo) -
-   así el loop puede dar la vuelta sin que se note (ver
-   postDeployCarousel en script.js). touch-action:pan-y puntual, no acá
-   en el grid: deja pasar el scroll vertical de la página y a la vez
-   permite que iOS reconozca el arrastre horizontal a mano (pointerdown/
-   move/up) en vez de robárselo para su propio scroll nativo. */
-.support__viewport{
-  overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;
-  -webkit-user-select:none;
-}
-.support__viewport.is-dragging{cursor:grabbing}
-.support__grid{
-  list-style:none;display:flex;gap:clamp(20px,2.5vw,32px);width:max-content;
-  padding:2px;
-}
-.support__card{
-  flex:0 0 min(360px,82vw);
-  border:1px solid var(--mist);border-radius:var(--r);padding:32px;
-  background:rgba(255,255,255,.7);
-  transition:border-color .3s,box-shadow .35s var(--ease);
-}
-.support__card:hover{
-  border-color:var(--ink);box-shadow:0 20px 46px -30px rgba(13,13,13,.4);
-}
-.support__n{
-  display:block;font-size:13px;color:var(--stone);margin-bottom:14px;
-  transition:color .35s;
-}
-.support__card:hover .support__n{color:var(--lime)}
-.support__card h3{
-  font-size:19px;font-weight:600;letter-spacing:-.02em;line-height:1.25;
-  margin-bottom:10px;
-}
-.support__card p{font-size:14.5px;color:#5a5a5a;line-height:1.6;margin-bottom:14px}
-.support__tag{font-size:11.5px;color:var(--stone)}
 
 /* ══════════════ PROYECTOS ══════════════ */
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
@@ -1726,7 +2056,9 @@ a{color:inherit;text-decoration:none}
   border:1px solid var(--mist);border-radius:100px;cursor:pointer;
   transition:.28s var(--ease);
 }
-.filter:hover{border-color:var(--ink);color:var(--ink)}
+@media (hover: hover) and (pointer: fine) {
+  .filter:hover{border-color:var(--ink);color:var(--ink)}
+}
 .filter.is-active{background:var(--ink);border-color:var(--ink);color:var(--lime)}
 
 .proj-grid{
@@ -1752,9 +2084,11 @@ a{color:inherit;text-decoration:none}
    apaga para no pelear con GSAP por opacity/transform. Sin JS/GSAP
    queda esta de toda la vida. */
 .proj-grid.is-gsap-reveal .proj{animation:none}
-.proj:hover{
+@media (hover: hover) and (pointer: fine) {
+  .proj:hover{
   transform:translateY(-6px);border-color:var(--ink);
   box-shadow:0 28px 60px -34px rgba(13,13,13,.42);
+}
 }
 @keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 
@@ -1764,7 +2098,9 @@ a{color:inherit;text-decoration:none}
 }
 .proj__shot img{width:100%;height:100%;object-fit:cover;
   transition:transform .7s var(--ease)}
-.proj:hover .proj__shot img{transform:scale(1.045)}
+@media (hover: hover) and (pointer: fine) {
+  .proj:hover .proj__shot img{transform:scale(1.045)}
+}
 
 /* mock de navegador cuando no hay screenshot */
 .mock{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--paper)}
@@ -1809,7 +2145,9 @@ a{color:inherit;text-decoration:none}
   border-top:1px solid var(--mist);padding-top:16px;
 }
 .proj__link span{transition:transform .3s var(--ease)}
-.proj__link:hover span{transform:translateX(5px)}
+@media (hover: hover) and (pointer: fine) {
+  .proj__link:hover span{transform:translateX(5px)}
+}
 .proj__link::before{content:'';width:6px;height:6px;background:var(--lime);border-radius:50%}
 
 .proj-more{display:flex;justify-content:center;margin-top:clamp(28px,3vw,40px)}
@@ -1819,9 +2157,13 @@ a{color:inherit;text-decoration:none}
   padding:13px 28px;border:1px solid var(--ink);border-radius:100px;
   background:transparent;cursor:pointer;transition:.28s var(--ease);
 }
-.proj-more button:hover{background:var(--ink);color:var(--lime)}
+@media (hover: hover) and (pointer: fine) {
+  .proj-more button:hover{background:var(--ink);color:var(--lime)}
+}
 .proj-more button span{transition:transform .3s var(--ease)}
-.proj-more button:hover span{transform:translateX(5px)}
+@media (hover: hover) and (pointer: fine) {
+  .proj-more button:hover span{transform:translateX(5px)}
+}
 
 .proj-empty{padding:60px 0;text-align:center;color:var(--stone)}
 
@@ -1840,9 +2182,13 @@ a{color:inherit;text-decoration:none}
   padding:13px 28px;border:1px solid var(--lime);border-radius:100px;
   background:var(--lime);cursor:pointer;transition:.28s var(--ease);
 }
-.proj-examples__toggle:hover{background:var(--ink);border-color:var(--ink);color:var(--lime)}
+@media (hover: hover) and (pointer: fine) {
+  .proj-examples__toggle:hover{background:var(--ink);border-color:var(--ink);color:var(--lime)}
+}
 .proj-examples__toggle .btn__arrow{transition:transform .3s var(--ease)}
-.proj-examples__toggle:hover .btn__arrow{transform:translateX(5px)}
+@media (hover: hover) and (pointer: fine) {
+  .proj-examples__toggle:hover .btn__arrow{transform:translateX(5px)}
+}
 .proj-examples .proj-grid{width:100%}
 
 /* ══════════════ PREGUNTAS ══════════════ */
@@ -1859,7 +2205,10 @@ a{color:inherit;text-decoration:none}
   flex:none;width:26px;font-size:13px;color:var(--stone);
   transition:color .3s;
 }
-.faq__item:hover .faq__n,.faq__item.is-open .faq__n{color:var(--lime)}
+.faq__item.is-open .faq__n{color:var(--lime)}
+@media (hover: hover) and (pointer: fine) {
+  .faq__item:hover .faq__n{color:var(--lime)}
+}
 .faq__q-text{
   flex:1;font-size:clamp(16px,1.7vw,19px);font-weight:600;
   letter-spacing:-.02em;line-height:1.3;
@@ -1919,7 +2268,9 @@ a{color:inherit;text-decoration:none}
   background:var(--lime);transform:scaleX(0);transform-origin:left;
   transition:transform .35s var(--ease);
 }
-.contact__links a:hover::after{transform:scaleX(1)}
+@media (hover: hover) and (pointer: fine) {
+  .contact__links a:hover::after{transform:scaleX(1)}
+}
 
 /* CTA al analizador gratis (diagnostico.html) - botón de verdad (ghost,
    no lima) para que se note, pero sin competir con el "Enviar consulta"
@@ -1972,7 +2323,9 @@ a{color:inherit;text-decoration:none}
   padding:8px 14px;border:1px solid var(--mist);border-radius:100px;
   color:#5a5a5a;transition:.25s var(--ease);
 }
-.chip:hover span{border-color:var(--ink);color:var(--ink)}
+@media (hover: hover) and (pointer: fine) {
+  .chip:hover span{border-color:var(--ink);color:var(--ink)}
+}
 .chip input:checked + span{background:var(--lime);border-color:var(--lime);color:var(--ink)}
 .chip input:focus-visible + span{outline:2px solid var(--ink);outline-offset:2px}
 .form__note{font-size:12px;color:var(--stone);min-height:18px}
@@ -2015,7 +2368,9 @@ a{color:inherit;text-decoration:none}
 }
 .footer__cols a{font-size:14.5px;color:var(--mist);width:fit-content;
   transition:color .25s,transform .25s var(--ease)}
-.footer__cols a:hover{color:var(--lime);transform:translateX(3px)}
+@media (hover: hover) and (pointer: fine) {
+  .footer__cols a:hover{color:var(--lime);transform:translateX(3px)}
+}
 /* Más llamativo que el resto de los links del footer a propósito: es la
    única acción de esta columna que lleva a algo fuera del sitio público
    (el panel de clientes), no a una sección más. */
@@ -2025,11 +2380,15 @@ a{color:inherit;text-decoration:none}
   padding:9px 18px;border-radius:100px;background:var(--lime);
   transition:background .25s var(--ease),color .25s var(--ease);
 }
-.footer__cols a.footer__panel-btn:hover{
+@media (hover: hover) and (pointer: fine) {
+  .footer__cols a.footer__panel-btn:hover{
   background:var(--ink);color:var(--lime);transform:none;
 }
+}
 .footer__panel-btn .btn__arrow{transition:transform .3s var(--ease)}
-.footer__panel-btn:hover .btn__arrow{transform:translateX(4px)}
+@media (hover: hover) and (pointer: fine) {
+  .footer__panel-btn:hover .btn__arrow{transform:translateX(4px)}
+}
 .footer__item{font-size:14.5px;color:var(--mist);width:fit-content}
 .footer__bottom{
   max-width:var(--max);margin:0 auto;
@@ -2040,35 +2399,21 @@ a{color:inherit;text-decoration:none}
 .footer__status{display:inline-flex;align-items:center;gap:8px}
 .footer__status .dot{width:6px;height:6px}
 .footer__bottom a{color:#8d8d8d;transition:color .25s var(--ease)}
-.footer__bottom a:hover{color:var(--lime)}
+@media (hover: hover) and (pointer: fine) {
+  .footer__bottom a:hover{color:var(--lime)}
+}
 
 /* ══════════════ TO TOP ══════════════ */
 .totop{
-  position:fixed;bottom:26px;right:26px;z-index:800;
+  position:fixed;bottom:88px;right:26px;z-index:800;
   width:46px;height:46px;border-radius:50%;
   background:var(--ink);color:var(--lime);border:none;cursor:pointer;
   font-size:16px;opacity:0;pointer-events:none;
   transform:translateY(12px);transition:.4s var(--ease);
 }
 .totop.is-visible{opacity:1;pointer-events:auto;transform:none}
-.totop:hover{background:var(--lime);color:var(--ink)}
-
-/* CTA fijo de WhatsApp en mobile - lado opuesto al de "volver arriba"
-   (ese va abajo a la derecha) para que nunca se superpongan. Solo en
-   mobile: en desktop el CTA del hero ya está siempre a un scroll de
-   distancia, no hace falta uno flotante. */
-.whatsapp-float{
-  position:fixed;left:18px;bottom:18px;z-index:800;
-  width:52px;height:52px;border-radius:50%;
-  display:none;align-items:center;justify-content:center;
-  background:var(--lime);color:var(--ink);
-  box-shadow:0 10px 24px -8px rgba(13,13,13,.45);
-  transition:transform .25s var(--ease);
-}
-.whatsapp-float:hover{transform:scale(1.06)}
-.whatsapp-float svg{width:26px;height:26px}
-@media (max-width:760px){
-  .whatsapp-float{display:flex}
+@media (hover: hover) and (pointer: fine) {
+  .totop:hover{background:var(--lime);color:var(--ink)}
 }
 
 /* ══════════════ REVEAL ══════════════ */
@@ -2315,4 +2660,514 @@ a{color:inherit;text-decoration:none}
     transform: none;
     transition: none;
   }
+}
+
+/* ══════════════ NOSOTROS / CONTACTO · mismo criterio que el home ══════════════
+   Grises claros → #555, íconos en cuadrado lima, primera card oscura. */
+.cta-banner__desc,.faq__note,.baseline__k,.team__role,.field > span,.field legend{color:#555555}
+.how{display:flex;flex-direction:column;gap:14px;margin-top:8px;padding:clamp(18px,2.4vw,26px);background:#fff;border:1px solid var(--mist);border-radius:var(--r)}
+.how__list{list-style:none;display:flex;flex-direction:column;gap:10px}
+.how__list li{display:flex;align-items:center;gap:12px;font-family:var(--font-mono);font-size:13px;color:var(--ink)}
+.how__list .incl__ico{width:34px;height:34px}
+.how__list .incl__ico svg{width:18px;height:18px}
+.team__card:first-child{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.team__card:first-child .team__info p{color:var(--stone)}
+.team__card:first-child .team__role{color:var(--lime)}
+@media (hover: hover) and (pointer: fine) {
+  .team__card:first-child:hover{border-color:var(--lime)}
+}
+
+/* ══════════════ ASISTENTE (chat guiado) ══════════════
+   Botón flotante abajo a la derecha (el "volver arriba" queda justo encima, ver .totop abajo)
+   que abre un chat con preguntas en botones - ver js/chat.js. */
+.chat__launcher{
+  position:fixed;right:22px;bottom:22px;z-index:900;
+  width:54px;height:54px;border-radius:50%;border:0;cursor:pointer;
+  display:grid;place-items:center;
+  background:var(--lime);color:var(--ink);
+  box-shadow:0 12px 28px -10px rgba(13,13,13,.5);
+  transition:transform .25s var(--ease),background .25s var(--ease),color .25s var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .chat__launcher:hover{transform:scale(1.06)}
+}
+.chat__launcher.is-open{background:var(--ink);color:var(--lime)}
+.chat__ico{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;grid-area:1/1;transition:opacity .2s,transform .25s var(--ease)}
+.chat__ico--close{opacity:0;transform:rotate(-60deg) scale(.6)}
+.chat__launcher.is-open .chat__ico--open{opacity:0;transform:rotate(60deg) scale(.6)}
+.chat__launcher.is-open .chat__ico--close{opacity:1;transform:none}
+
+.chat__panel{
+  position:fixed;right:22px;bottom:90px;z-index:900;
+  width:min(370px,calc(100vw - 44px));height:min(560px,calc(100svh - 120px));
+  display:flex;flex-direction:column;overflow:hidden;
+  background:var(--paper);border:1px solid var(--mist);border-radius:var(--r);
+  box-shadow:0 30px 60px -28px rgba(13,13,13,.55);
+  opacity:0;transform:translateY(12px) scale(.98);transform-origin:right bottom;
+  transition:opacity .22s var(--ease),transform .22s var(--ease);
+}
+.chat__panel[hidden]{display:none}
+.chat__panel.is-open{opacity:1;transform:none}
+.chat__head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 16px;background:var(--ink);color:var(--paper);
+}
+.chat__title{font-size:12px;display:flex;align-items:center;gap:8px}
+.chat__dot{width:8px;height:8px;border-radius:50%;background:var(--lime);display:inline-block}
+.chat__cursor{color:var(--lime)}
+.chat__x{background:none;border:0;color:var(--paper);font-size:15px;cursor:pointer;padding:4px 6px;line-height:1}
+@media (hover: hover) and (pointer: fine) {
+  .chat__x:hover{color:var(--lime)}
+}
+.chat__log{
+  flex:1;min-height:120px;overflow-y:auto;padding:16px;
+  display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;
+}
+.chat__msg{
+  max-width:88%;padding:10px 13px;font-size:14px;line-height:1.5;
+  border-radius:var(--r);overflow-wrap:break-word;
+}
+.chat__msg--bot{align-self:flex-start;background:rgba(255,255,255,.9);border:1px solid var(--mist);color:var(--ink)}
+.chat__msg--user{align-self:flex-end;background:var(--lime);color:var(--ink);font-weight:500}
+.chat__typing{display:flex;gap:4px;padding:13px 14px}
+.chat__typing i{width:6px;height:6px;border-radius:50%;background:#8a8a8a;animation:chatDot 1s infinite}
+.chat__typing i:nth-child(2){animation-delay:.15s}
+.chat__typing i:nth-child(3){animation-delay:.3s}
+@keyframes chatDot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.chat__opts{
+  display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 2px;
+}
+.chat__opts:empty{display:none}
+.chat__form{display:flex;gap:8px;padding:10px 16px 14px;border-top:1px solid var(--mist);background:#fff}
+.chat__input{
+  flex:1;min-width:0;padding:11px 13px;font:inherit;font-size:16px;color:var(--ink);
+  background:var(--paper);border:1px solid var(--mist);border-radius:var(--r);outline:none;
+  transition:border-color .25s;
+}
+.chat__input:focus{border-color:var(--lime)}
+.chat__send{
+  flex:none;width:44px;border:0;border-radius:var(--r);cursor:pointer;
+  display:grid;place-items:center;background:var(--lime);color:var(--ink);
+  transition:background .25s,color .25s;
+}
+@media (hover: hover) and (pointer: fine) {
+  .chat__send:hover{background:var(--ink);color:var(--lime)}
+}
+.chat__send svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.chat__chip{
+  font-family:var(--font-mono);font-size:12px;line-height:1.3;text-align:left;
+  padding:8px 13px;background:#fff;color:var(--ink);
+  border:1px solid var(--mist);border-radius:100px;cursor:pointer;
+  transition:background .25s var(--ease),color .25s var(--ease),border-color .25s var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .chat__chip:hover{background:var(--ink);border-color:var(--ink);color:var(--lime)}
+}
+.chat__chip.is-primary{background:var(--lime);border-color:var(--lime)}
+@media (hover: hover) and (pointer: fine) {
+  .chat__chip.is-primary:hover{background:var(--ink);border-color:var(--ink);color:var(--lime)}
+}
+@media (prefers-reduced-motion:reduce){
+  .chat__panel,.chat__launcher,.chat__ico{transition:none}
+  .chat__typing i{animation:none}
+}
+@media (max-width:760px){
+  .chat__launcher{right:18px;bottom:18px;width:52px;height:52px}
+  .chat__panel{right:18px;bottom:82px;width:calc(100vw - 36px)}
+  .totop{right:21px;bottom:80px}
+}
+
+/* ══════════════ GRIS OSCURO ══════════════
+   Textos chicos y bordes de botones que quedaban en gris clarito sobre
+   fondo claro. (Sobre fondos negros se mantiene el gris claro.) */
+.nav__idx,.eyebrow,.svc-card__n,.laptop__now,.rail__count,.step__n,.step__meta{color:#555555}
+.burger,.rail__btn,.laptop__toggle,.svcs__identity-banner-thumb,.filter,.chip span,
+.chat__chip,.chat__input,.pf__flag,.pf__tags span{border-color:#555555}
+@media (hover: hover) and (pointer: fine) {
+  .rail__btn:disabled:hover{border-color:#555555}
+}
+.pf__flag--client{border-color:var(--lime)}
+.chat__chip.is-primary{border-color:var(--lime)}
+.nav.is-dark .nav__idx{color:var(--stone)}
+
+/* ══════════════ FONDOS ALTERNADOS ══════════════
+   Ningún bloque queda pegado a otro del mismo fondo: Para quién, Incluido y
+   Post-deploy van en blanco; Servicios, Proceso y Proyectos quedan en
+   el fondo base; el cierre es lima. Las secciones se abren a todo el ancho
+   (de borde a borde) y el padding lateral mantiene el contenido alineado. */
+:root{--alt:#FFFFFF}
+.section.audience,.section.incluye,.section.support{
+  max-width:none;margin-inline:0;background:var(--alt);
+  padding-inline:max(var(--pad),calc((100% - var(--max)) / 2));
+}
+@media (max-width:1359px),(max-height:679px){
+  .section.audience,.section.incluye,.section.support,
+  .section.svcs,.section.projects{padding-bottom:calc(var(--sec) * .7)}
+}
+
+/* Contacto: etiquetas, numeración de preguntas y placeholders en gris oscuro */
+.contact__links .k,.contact__audit-text,.faq__n,.form__note{color:#555555}
+.field input::placeholder,.field textarea::placeholder{color:#767676}
+
+/* Proceso en pantallas de escritorio: el bloque pineado tiene que entrar en
+   el alto de la pantalla CON un margen abajo (antes las cards quedaban al
+   ras del borde, y hasta cortadas en 1366x768). Se achican los espacios
+   internos según el alto disponible; en pantallas altas queda igual. */
+@media (min-width:1000px){
+  .section.process{padding-top:clamp(20px,3.4svh,48px);padding-bottom:clamp(18px,3.4svh,40px)}
+  .process .section__title{font-size:clamp(34px,min(5vw,7svh),64px)}
+  .process .section__head{margin-bottom:clamp(8px,1.8svh,16px)}
+  .steps.is-gsap-grid{gap:clamp(8px,1.3svh,10px)}
+  .steps.is-gsap-grid .step{padding:clamp(10px,1.9svh,16px)}
+  .step__n{font-size:clamp(26px,min(3.2vw,5svh),42px)}
+}
+
+/* Botones seleccionados (fondo negro): letras blancas, como en v2.
+   Y los botones tipo píldora pasan a esquinas rectas. */
+.svcs__tab.is-active,.filter.is-active{color:var(--paper)}
+.svcs__tab,.filter,.laptop__toggle,.chat__chip,.chip span{border-radius:var(--r)}
+
+/* "Cómo trabajamos" va debajo de la foto y el texto, a todo el ancho, con los
+   ítems en fila (en la columna de al lado hacía la foto demasiado vertical). */
+.how{margin-top:clamp(28px,4vw,48px)}
+.how__list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px 20px}
+
+/* Contacto: la primera parte y las preguntas frecuentes ocupan el alto de la
+   pantalla. Solo se fija un alto mínimo: los márgenes de arriba no se tocan,
+   así el inicio de la página sigue coincidiendo con /nosotros. */
+@media (min-width:1000px) and (min-height:600px){
+  .has-fixed-nav > .section.contact{min-height:calc(100svh - var(--top-gap,140px))}
+  .has-fixed-nav > .section.faq{min-height:100svh}
+}
+@media (min-width:1000px) and (min-height:600px){
+  /* Contacto, parte de arriba: espacios según el alto de pantalla para que
+     entre entera (los márgenes de arriba no cambian). */
+  .has-fixed-nav > .section.contact{padding-bottom:clamp(16px,3svh,40px)}
+  .contact__title{margin-bottom:clamp(10px,2.2svh,22px)}
+  .contact__lead{margin-bottom:clamp(10px,2.4svh,32px)}
+  .contact__links li{padding:clamp(8px,1.5svh,14px) 0}
+  .contact__audit{margin-top:clamp(12px,2.4svh,28px);padding-top:clamp(10px,2svh,24px)}
+  .form{gap:clamp(12px,2.2svh,20px);padding:clamp(18px,3svh,36px) clamp(24px,3vw,36px)}
+
+  /* Preguntas frecuentes: título a la izquierda, preguntas a la derecha, así
+     las 7 entran en una pantalla. Al abrir una respuesta la sección crece. */
+  .has-fixed-nav > .section.faq{
+    display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);
+    grid-template-rows:auto 1fr;column-gap:clamp(28px,5vw,80px);
+    grid-template-areas:"head list" "note list";align-content:start;
+    padding-bottom:clamp(24px,4svh,56px);
+  }
+  .faq > .section__head{grid-area:head;margin-bottom:0}
+  .faq > .faq__list{grid-area:list;align-self:start}
+  .faq > .faq__note{grid-area:note;align-self:start;margin-top:0}
+  .faq__q{padding:clamp(12px,2.2svh,24px) 0}
+}
+
+/* Nosotros: la foto mide exactamente lo mismo que el texto de al lado (la
+   imagen no aporta alto a la fila: se estira para llenar la caja). En una
+   sola columna (tablet/celular) vuelve a una proporción fija. */
+@media (min-width:1001px){
+  .about__media{position:relative;min-height:0}
+  .about__media img{position:absolute;inset:0;width:100%;height:100%}
+}
+@media (max-width:1000px){
+  .about__media{aspect-ratio:4 / 3;min-height:0}
+}
+
+/* Celu sin la sombra de abajo: así el marco toma todo el alto de la compu. */
+.phone__shadow{display:none}
+
+/* Servicios: el texto de la derecha queda centrado a la altura de las
+   flechas y las pestañas de la izquierda (misma fila del grid). */
+/* (el texto lleva el mismo margen de abajo que el bloque de flechas, así el
+   centrado entre los dos es exacto) */
+@media (min-width:1001px){
+  .rail__head,.svcs__lead{align-self:center}
+  .svcs__lead{margin-bottom:16px}
+}
+@media (min-width:1360px) and (min-height:680px){
+  #servicios .svcs__lead{margin-bottom:clamp(8px,1.2svh,14px)}
+}
+
+/* "¿Además del sitio necesitás reforzar la identidad de tu marca?": fondo
+   negro con letras blancas, para despegarlo del blanco de la sección. */
+.incluye .svcs__identity-banner{background:var(--ink);border-color:var(--ink)}
+@media (hover: hover) and (pointer: fine) {
+  .incluye .svcs__identity-banner:hover{border-color:var(--lime);box-shadow:0 22px 46px -26px rgba(13,13,13,.7)}
+}
+.incluye .svcs__identity-banner-text h3,.incluye .svcs__identity-banner-text p{color:var(--paper)}
+.incluye .svcs__identity-banner-thumb{border-color:rgba(250,250,248,.25)}
+.incluye .svcs__identity-banner .btn--lime::before{background:var(--paper)}
+@media (hover: hover) and (pointer: fine) {
+  .incluye .svcs__identity-banner .btn--lime:hover{color:var(--ink)}
+}
+
+/* Botones, chips y etiquetas con borde que tenían el mismo fondo de la
+   sección: ahora llevan el blanco con opacidad de las cards de servicios.
+   (Los estados activos / hover siguen con su propio color.) */
+.btn--ghost{--bg:rgba(255,255,255,.7)}
+.rail__btn,.laptop__toggle,.svcs__tab,.filter,.chip span,
+.pf__flag,.pf__tags span,.burger{background:rgba(255,255,255,.7)}
+.pf__flag--client{background:var(--lime)}
+.svcs__tab.is-active,.filter.is-active{background:var(--ink)}
+.chip input:checked + span{background:var(--lime)}
+.nav.is-dark .burger{background:transparent}
+@media (hover: hover) and (pointer: fine) {
+  .rail__btn:hover{background:var(--ink)}
+}
+@media (hover: hover) and (pointer: fine) {
+  .rail__btn:disabled:hover{background:rgba(255,255,255,.7)}
+}
+
+/* La nota de las preguntas va justo debajo del subtítulo */
+.faq > .section__head{margin-bottom:0}
+.faq > .faq__note{margin-top:clamp(20px,3vw,32px);margin-bottom:clamp(24px,3vw,36px)}
+
+/* Contacto: el formulario arranca a la altura del título (no del
+   "- Contacto") y termina donde termina el texto de la izquierda. El
+   "- Contacto" ocupa su propia fila arriba, solo sobre la columna izquierda. */
+@media (min-width:1001px){
+  .contact__inner{grid-template-rows:auto 1fr}
+  .contact__inner{row-gap:0}
+  .contact__inner > .eyebrow{grid-column:1;grid-row:1;justify-self:start;margin-top:6px}
+  .contact__left{grid-column:1;grid-row:2}
+  .contact__inner > .form{grid-column:2;grid-row:2}
+}
+
+/* Contacto: los dos bloques siguen ocupando una pantalla, pero el primero
+   llena su alto (el formulario y el texto bajan hasta el final) y las
+   preguntas arrancan más cerca, así hay menos espacio vacío entre ambos. */
+@media (min-width:1001px) and (min-height:600px){
+  .has-fixed-nav > .section.contact{display:flex;flex-direction:column}
+  .has-fixed-nav > .section.contact > .contact__inner{flex:1}
+  .contact__left{display:flex;flex-direction:column}
+  .contact__left .contact__audit{margin-top:auto}
+  .has-fixed-nav > .section.faq{padding-top:clamp(24px,4svh,40px)}
+}
+
+/* Nosotros: el primer bloque (título + foto y texto) ocupa exactamente una
+   pantalla de alto. Los tamaños de título y texto salen del alto disponible
+   y la foto + texto se estiran para llenar lo que sobra. */
+@media (min-width:1001px) and (min-height:600px){
+  .about__screen{
+    display:flex;flex-direction:column;
+    min-height:calc(100svh - var(--top-gap,140px));
+    padding-bottom:clamp(24px,5.2svh,64px);
+  }
+  .about__screen > .section__head{margin-bottom:0}
+  .about__screen > .about__row{flex:none;margin-top:clamp(8px,1.6svh,20px)}
+  .about__screen .section__title{font-size:clamp(32px,min(5vw,5.6svh),64px)}
+  .about__screen .about__body{justify-content:flex-start;gap:clamp(8px,1.8svh,18px)}
+  .about__screen .about__body p{font-size:clamp(12.5px,2svh,18px);line-height:1.58}
+}
+
+/* Preguntas frecuentes centradas en su pantalla: el título + la nota a la
+   izquierda y la lista a la derecha, los dos centrados en vertical. El padding
+   de arriba cubre el nav fijo, así el centro cae en la parte visible. */
+@media (min-width:1001px) and (min-height:600px){
+  .has-fixed-nav > .section.faq{
+    grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);
+    grid-template-rows:auto;grid-template-areas:none;
+    align-items:center;align-content:center;
+    padding-top:70px;padding-bottom:clamp(24px,4svh,48px);
+  }
+  .faq > .faq__side{grid-area:auto;grid-column:1;grid-row:1}
+  .faq > .faq__list{grid-area:auto;grid-column:2;grid-row:1;align-self:center}
+  .faq__side .faq__note{margin-bottom:0}
+}
+
+/* Fondos intercalados en Nosotros y Contacto, para que se vea la división
+   entre bloques (mismo criterio que el home: base / blanco / base...).
+   Los bloques blancos van de borde a borde aunque su contenedor sea angosto. */
+.about__more,.has-fixed-nav > .section.faq{
+  background:var(--alt);
+  box-shadow:0 0 0 100vmax var(--alt);
+  clip-path:inset(0 -100vmax);
+}
+.about__more{padding:clamp(32px,4.5vw,56px) 0}
+.about__more > .how{margin-top:0}
+.about__more > .team__grid{margin-top:clamp(20px,2.5vw,32px)}
+/* /contacto termina en las preguntas (blancas): sin el aire de abajo del
+   contenedor, que dejaría una franja del fondo base antes del footer. */
+.has-fixed-nav:has(> .section.faq){padding-bottom:0}
+
+/* El banner final es parte del mismo bloque blanco que el equipo. Como el
+   blanco llega hasta el footer, se saca el aire de abajo del contenedor. */
+.about__more > .about__cta{margin-top:clamp(28px,4vw,48px)}
+.has-fixed-nav:has(.about__more){padding-bottom:0}
+
+/* Datos del proyecto: etiqueta rectangular y un punto entre cada dato */
+.pf__flag{border-radius:var(--r)}
+.pf__meta .pf__dot{color:#555555;padding:0;border:0}
+
+/* Todos los "globitos" con texto (botones, etiquetas, chips) con esquinas
+   rectas, como el resto del sitio. Quedan redondos solo los puntitos, las
+   fotos del equipo y los botones de ícono (chat, volver arriba, lightbox). */
+.svcs__tab,.laptop__toggle,.proj-viewall,.pf__flag,.pf__tags span,.filter,
+.proj__tags span,.proj-more button,.proj-examples__toggle,.chip span,
+.footer__cols a.footer__panel-btn,.chat__chip{border-radius:var(--r)}
+
+/* "¿Ya tenés un sitio y no sabés cómo está?": tarjeta negra con letras
+   blancas y el botón en verde (se invierte al pasar el mouse). */
+.diag__bar{background:var(--ink);color:var(--paper)}
+.diag__copy h3,.diag__copy p,.diag__label{color:var(--paper)}
+.diag__input{background:transparent;color:var(--paper);border-color:rgba(250,250,248,.45)}
+.diag__input::placeholder{color:rgba(250,250,248,.55)}
+.diag__input:focus{box-shadow:none;border-color:var(--lime)}
+.diag__bottom .btn--lime{--bg:var(--lime);--fg:var(--ink)}
+.diag__bottom .btn--lime::before{background:var(--paper)}
+@media (hover: hover) and (pointer: fine) {
+  .diag__bottom .btn--lime:hover{color:var(--ink)}
+}
+
+/* ══════════════ TRANSICIÓN ENTRE PÁGINAS ══════════════
+   Cortina negra con el /deploy_ (ver js/transicion.js). */
+.pt{
+  position:fixed;inset:0;z-index:5000;background:var(--ink);color:var(--paper);
+  display:grid;place-items:center;pointer-events:none;
+  visibility:hidden;transform:translateY(101%);
+}
+html.pt-in .pt{visibility:visible;transform:none}
+/* Red de seguridad: si el JS no llega a levantarla, se va sola a los 4 s */
+html.pt-in .pt:not(.is-leave){animation:ptSafety 0s 4s forwards}
+.pt.is-cover{visibility:visible;animation:ptCover .34s cubic-bezier(.7,0,.2,1) forwards}
+.pt.is-leave{visibility:visible;animation:ptLeave .52s cubic-bezier(.7,0,.2,1) forwards}
+@keyframes ptCover{from{transform:translateY(101%)}to{transform:none}}
+@keyframes ptLeave{from{transform:none}to{transform:translateY(-101%)}}
+@keyframes ptSafety{to{transform:translateY(-101%);visibility:hidden}}
+.pt__inner{width:min(340px,74vw);display:flex;flex-direction:column;gap:16px}
+.pt .logo__word{color:var(--paper)}
+/* mismo ritmo que el _ del logo: 530 ms prendido / 530 ms apagado */
+.pt .logo__cursor{animation:ptBlink 1.06s steps(1) infinite}
+@keyframes ptBlink{50%{opacity:0}}
+.pt__msg{font-size:12.5px;color:var(--stone)}
+.pt__msg b{color:var(--lime);font-weight:400}
+.pt__msg em{font-style:normal;color:var(--paper)}
+.pt__bar{height:2px;background:#242424;overflow:hidden}
+.pt__bar span{display:block;height:100%;background:var(--lime);transform:scaleX(0);transform-origin:left}
+.pt.is-cover .pt__bar span{animation:ptBarOut .34s forwards}
+html.pt-in .pt .pt__bar span{transform:scaleX(.45);animation:ptBarIn .72s linear forwards}
+@keyframes ptBarOut{to{transform:scaleX(.45)}}
+@keyframes ptBarIn{from{transform:scaleX(.45)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.pt{display:none}}
+
+/* ══════════════ EFECTO DE INICIO (hero) ══════════════
+   El hero queda fijo, el título se abre y lo tapa el resto de la página (ver js/hero-scroll.js).
+   Todo cuelga de .hero-fx, que agrega el JS: sin JS nada de esto aplica. */
+/* overflow visible: los renglones del título se abren hasta el borde de la pantalla */
+main.hero-fx > .hero{position:sticky;top:0;overflow:visible}
+main.hero-fx > .hero .terminal{transform-origin:50% 100%}
+/* La cuadrícula del fondo también queda fija con el hero */
+main.hero-fx::before{
+  position:sticky;top:0;left:auto;right:auto;width:100%;display:block;
+  margin-bottom:-100svh;
+}
+main.hero-fx.is-hero-gone > .hero,
+main.hero-fx.is-hero-gone::before{visibility:hidden}
+/* El marquee es el borde de la "hoja" que sube: una sombra para dar profundidad */
+main.hero-fx > .marquee{z-index:2;box-shadow:0 -50px 90px -40px rgba(13,13,13,.45)}
+
+/* Preguntas frecuentes en una sola columna (tablet/celular): aire entre la
+   nota "// ¿Te quedó alguna duda?" y la lista de preguntas. */
+@media (max-width:1000px){
+  .faq__side{margin-bottom:clamp(32px,7vw,48px)}
+}
+
+/* Datos del proyecto en celular: más compactos para que entren en una sola línea */
+@media (max-width:560px){
+  .pf__meta{gap:6px;font-size:10.5px;letter-spacing:.05em;flex-wrap:wrap;row-gap:8px}
+  .pf__meta > *{white-space:nowrap}
+  .pf__flag{font-size:9.5px;letter-spacing:.04em}
+}
+
+/* Celular / tablet táctil: flechas visibles en el carrusel de proyectos y
+   botones con tamaño cómodo para el dedo (mínimo ~40 px de alto). */
+@media (hover:none) and (pointer:coarse), (max-width:760px){
+  .pf__nav .rail__btn{display:grid;width:44px;height:44px}
+  .pf__nav{gap:10px}
+  .filter,.svcs__tab,.laptop__toggle{min-height:40px}
+  .pf__filters .filter{padding:9px 14px}
+  .chip span{padding:11px 15px}
+  .chat__chip{padding:11px 14px}
+  .faq__q{min-height:52px}
+}
+
+/* ══════════════ COMODIDAD TÁCTIL (UX móvil) ══════════════
+   Sin destello gris al tocar, respuesta inmediata al toque (sin espera del
+   doble tap) y feedback al apretar (:active) ya que en táctil no hay hover. */
+html{-webkit-tap-highlight-color:transparent}
+a,button,[role="button"],summary,label.chip{touch-action:manipulation}
+button,.btn,.chip,.filter,.svcs__tab,.rail__btn,.chat__chip{-webkit-user-select:none;user-select:none}
+.btn:active,.filter:active,.svcs__tab:active,.rail__btn:active,.chat__chip:active,.chip:active span{
+  transform:scale(.97);transition-duration:.1s;
+}
+
+/* Campos de 16 px mínimo: por debajo de eso iOS hace zoom al enfocar */
+@media (pointer:coarse), (max-width:760px){
+  .diag__input,.seo-form__input,.chat__input,.field input,.field textarea{font-size:16px}
+}
+
+/* Celular: textos secundarios legibles (mínimo 12 px) y zonas de toque de ~40 px */
+@media (max-width:760px){
+  .eyebrow,.tile__tag,.laptop__now,.rail__count,.svc-card__n,.svc-card__sub,.svc-card__ex,
+  .step__meta,.post__tag,.diag__label,.footer__k,.footer__status,.svc-card__disclaimer,
+  .proj__year,.form__note,.contact__audit-text{font-size:12px}
+  .svc-card__k,.svc-card__meta b{font-size:11px}
+  .pf__flag{font-size:11px}
+  .pf__meta{font-size:11px}
+  .burger{height:44px}
+  .footer__cols{gap:24px}
+  .footer__cols div{gap:0}
+  .footer__cols a:not(.footer__panel-btn){padding-block:10px}
+  .footer__bottom a{display:inline-block;padding-block:8px}
+  .pf__link{padding-block:12px;margin-block:-4px}
+  .contact__links li{padding-block:16px}
+  .contact__links a{padding-block:4px}
+  .totop{width:42px;height:42px;right:21px;bottom:78px}
+}
+@media (max-width:760px){
+  .rail__seg{height:30px}
+  .footer__cols a.footer__panel-btn{min-height:44px}
+}
+
+/* Celular: texto alineado a la izquierda (el justificado deja huecos entre
+   palabras en columnas angostas) y menos margen arriba bajo el menú fijo. */
+@media (max-width:760px){
+  .about__body p,.faq__a-inner p,.team__info p{text-align:left}
+}
+
+/* Contacto: el "- Contacto" ocupa solo su texto (no todo el ancho) */
+.contact__inner > .eyebrow{justify-self:start}
+@media (max-width:760px){
+  /* dato debajo de su etiqueta: el mail ya no se corta a mitad de palabra */
+  .contact__links li{flex-direction:column;align-items:flex-start;gap:2px;padding-block:6px}
+  .contact__links .k{width:auto}
+  .contact__links a{padding-block:10px;width:100%}
+}
+
+/* Celular: un solo botón flotante (el chat). El "volver arriba" se superponía
+   con botones importantes como "Enviar consulta". */
+@media (max-width:760px){
+  .totop{display:none}
+}
+
+/* Menú en pantallas medianas (901-1180 px): los 7 links + el botón no entraban
+   y se partían en dos líneas. Sin los números, con menos aire y sin cortes. */
+.nav__links a,.nav__cta{white-space:nowrap}
+@media (min-width:901px) and (max-width:1180px){
+  .nav__idx{display:none}
+  .nav__links{gap:2px}
+  .nav__links a{padding:8px 9px;font-size:13.5px}
+  .nav__inner{gap:14px}
+}
+
+/* Contacto: columnas siempre iguales (con 1fr a secas el contenido del
+   formulario las estiraba entre 1001 y ~1200 px y pisaba el texto). */
+@media (min-width:1001px){
+  .contact__inner{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+
+/* Celulares muy angostos (≤ 340 px): el título del hero entra en 3 renglones */
+@media (max-width:340px){
+  .hero__title{font-size:42px}
 }

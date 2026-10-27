@@ -4,6 +4,7 @@
 
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#FAFAF8" />
 <title>Contacto | Deploy Studio</title>
 <meta name="description" content="Contanos qué necesitás y lo charlamos sin compromiso. Landing pages, sitios institucionales, tiendas online, web apps e identidad de marca." />
 <link rel="canonical" href="https://deploystudio.com.ar/contacto" />
@@ -28,6 +29,7 @@
   crossorigin
 />
 
+<script>try{if(sessionStorage.getItem('deploy_pt'))document.documentElement.classList.add('pt-in')}catch(e){}</script>
 <link rel="stylesheet" href="css/styles.min.css" />
 <link rel="stylesheet" href="css/proyectos.css" />
 
@@ -97,6 +99,13 @@
 </script>
 </head>
 <body class="legal">
+<div class="pt" id="pt" aria-hidden="true">
+  <div class="pt__inner">
+    <span class="logo logo--lg"><span class="logo__slash">/</span><span class="logo__word">deploy</span><span class="logo__cursor">_</span></span>
+    <p class="pt__msg mono"><b>$</b> deploying <em id="ptDest">/</em></p>
+    <div class="pt__bar"><span></span></div>
+  </div>
+</div>
 
 <div class="spot" id="spot" aria-hidden="true"></div>
 
@@ -111,7 +120,7 @@
       <a href="/#servicios"><span class="mono nav__idx">02</span> Servicios</a>
       <a href="/#proceso"><span class="mono nav__idx">03</span> Proceso</a>
       <a href="/#post-deploy"><span class="mono nav__idx">04</span> Post-deploy</a>
-      <a href="/proyectos"><span class="mono nav__idx">05</span> Proyectos</a>
+      <a href="/#proyectos"><span class="mono nav__idx">05</span> Proyectos</a>
       <a href="/nosotros"><span class="mono nav__idx">06</span> Nosotros</a>
       <a href="/contacto" class="is-active"><span class="mono nav__idx">07</span> Contacto</a>
     </nav>
@@ -131,7 +140,7 @@
   <a href="/#servicios"><span class="mono">02</span> Servicios</a>
   <a href="/#proceso"><span class="mono">03</span> Proceso</a>
   <a href="/#post-deploy"><span class="mono">04</span> Post-deploy</a>
-  <a href="/proyectos"><span class="mono">05</span> Proyectos</a>
+  <a href="/#proyectos"><span class="mono">05</span> Proyectos</a>
   <a href="/nosotros"><span class="mono">06</span> Nosotros</a>
   <a href="/contacto" class="is-active"><span class="mono">07</span> Contacto</a>
   <a href="/contacto" class="btn btn--lime">Empezar proyecto →</a>
@@ -142,8 +151,8 @@
 <!-- ══════════════ CTA / CONTACTO ══════════════ -->
 <section class="section contact" id="contacto">
   <div class="contact__inner">
+    <span class="eyebrow mono">- Contacto</span>
     <div class="contact__left">
-      <span class="eyebrow mono">- Contacto</span>
       <h1 class="contact__title">
         Contanos qué
         <br>
@@ -160,7 +169,7 @@
       </ul>
 
       <div class="contact__audit">
-        <p class="contact__audit-text mono">¿Todavía no estás segur@?</p>
+        <p class="contact__audit-text mono">¿Ya tenés un sitio y no sabés cómo está?</p>
         <a href="/diagnostico" class="btn btn--ghost btn--sm">
           Analizar mi sitio gratis <span class="btn__arrow">→</span>
         </a>
@@ -212,10 +221,18 @@
 
 <!-- ══════════════ PREGUNTAS ══════════════ -->
 <section class="section faq" id="preguntas">
-  <div class="section__head">
-    <span class="eyebrow mono">- Preguntas frecuentes</span>
-    <h2 class="section__title">Dudas<br>frecuentes<span class="lime">.</span></h2>
-    <p class="section__lead">Las consultas que más se repiten antes de arrancar un proyecto.</p>
+  <div class="faq__side">
+    <div class="section__head">
+      <span class="eyebrow mono">- Preguntas frecuentes</span>
+      <h2 class="section__title">Dudas<br>frecuentes<span class="lime">.</span></h2>
+      <p class="section__lead">Las consultas que más se repiten antes de arrancar un proyecto.</p>
+    </div>
+
+    <p class="faq__note mono">
+      // ¿Te quedó alguna duda?
+      <br>
+      Contactanos y te respondemos a la brevedad.
+    </p>
   </div>
 
   <ul class="faq__list">
@@ -311,11 +328,6 @@
     </li>
   </ul>
 
-  <p class="faq__note mono">
-    // ¿Te quedó alguna duda?
-    <br>
-    Contactanos y te respondemos a la brevedad.
-  </p>
 </section>
 
 </main>
@@ -370,6 +382,8 @@
 <button class="totop" id="toTop" aria-label="Volver arriba">↑</button>
 
 <script src="js/site-nav.js" defer></script>
+<script src="js/transicion.js" defer></script>
+<script src="js/chat.js" defer></script>
 <script src="js/contacto.js" defer></script>
 
 </body>

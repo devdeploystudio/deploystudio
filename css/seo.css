@@ -7,10 +7,10 @@
 .seo-form__row{display:flex;gap:12px;flex-wrap:wrap}
 .seo-form__input{
   flex:1;min-width:240px;padding:14px 18px;font-size:14.5px;
-  background:var(--paper);border:1.5px solid var(--stone);border-radius:var(--r);
+  background:var(--paper);border:1.5px solid #555555;border-radius:var(--r);
   color:var(--ink);transition:border-color .25s var(--ease);
 }
-.seo-form__input::placeholder{color:var(--stone)}
+.seo-form__input::placeholder{color:#767676}
 .seo-form__input:focus{outline:none;border-color:var(--ink)}
 
 /* ══════════════ RESULTADOS ══════════════ */
@@ -26,7 +26,7 @@
    espacio. Mismo patrón que .dash-grid en analiticas.css. */
 
 .seo-group__badge{
-  flex-shrink:0;font-size:12px;padding:5px 12px;border-radius:100px;
+  flex-shrink:0;font-size:12px;padding:5px 12px;border-radius:var(--r);
   background:var(--mist);color:#4d4d4d;white-space:nowrap;
 }
 .seo-group__badge.is-full{background:var(--lime);color:var(--ink)}
@@ -64,3 +64,8 @@
 .seo-score__pct{font-size:24px;font-weight:700;letter-spacing:-.02em;color:var(--lime)}
 .seo-score__frac{font-size:11px;color:#9a9a9a;margin-top:2px}
 .seo-score__text{flex:1;min-width:220px;margin:0;font-size:15.5px;line-height:1.6}
+
+/* Celular: 16 px mínimo para que iOS no haga zoom al tocar el campo */
+@media (pointer:coarse), (max-width:760px){
+  .seo-form__input{font-size:16px}
+}

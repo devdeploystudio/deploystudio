@@ -16,7 +16,8 @@ body.legal{overflow-x:hidden}
   border-bottom:1px solid var(--mist);
 }
 .legal-back{font-size:13px;color:var(--stone);transition:color .25s var(--ease)}
-.legal-back:hover{color:var(--ink)}
+@media (hover: hover) and (pointer: fine){
+  .legal-back:hover{color:var(--ink)}}
 
 .proj-page-main{
   position:relative;z-index:1;
@@ -35,7 +36,8 @@ body.legal{overflow-x:hidden}
    el contenido necesita este padding de más arriba para no quedar
    tapado. Va después de .proj-page-main a propósito: pisa solo su
    padding-top, el resto de la declaración queda igual. */
-.has-fixed-nav{padding-top:110px}
+.has-fixed-nav{--top-gap:140px;padding-top:var(--top-gap)}
+@media (max-width:760px){.has-fixed-nav{--top-gap:104px}}
 /* Los 110px de arriba YA son el aire completo bajo el nav fijo - si el
    primer bloque de adentro suma además su propio padding-top/margin-top
    (pensado para separarse del bloque ANTERIOR en la página, no del nav),
@@ -61,4 +63,11 @@ body.legal{overflow-x:hidden}
   font-size:11px;color:var(--stone);
 }
 .legal-footer a{color:var(--stone);transition:color .25s var(--ease)}
-.legal-footer a:hover{color:var(--ink)}
+@media (hover: hover) and (pointer: fine){
+  .legal-footer a:hover{color:var(--ink)}}
+
+/* La bajada de /proyectos va en un solo renglón (en pantallas donde entra). */
+@media (min-width:700px){
+  .proj-page-main > .section__head{max-width:none}
+  .proj-page-main > .section__head .section__lead{max-width:none;white-space:nowrap}
+}

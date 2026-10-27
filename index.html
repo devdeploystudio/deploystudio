@@ -22,7 +22,7 @@
 
 <link rel="canonical" href="https://deploystudio.com.ar/" />
 
-<meta name="theme-color" content="#0D0D0D" />
+<meta name="theme-color" content="#FAFAF8" />
 
 <link rel="icon" type="image/png" href="img/favicon.png" />
 <link rel="apple-touch-icon" href="img/favicon.png" />
@@ -57,6 +57,7 @@
   crossorigin
 />
 
+<script>try{if(sessionStorage.getItem('deploy_pt'))document.documentElement.classList.add('pt-in')}catch(e){}</script>
 <link rel="stylesheet" href="css/styles.min.css" />
 
 <!-- GSAP + ScrollTrigger: solo para las dos animaciones ligadas a la
@@ -69,6 +70,9 @@
 <script src="js/services.js" defer></script>
 <script src="js/projects.js" defer></script>
 <script src="js/script.js" defer></script>
+<script src="js/transicion.js" defer></script>
+<script src="js/hero-scroll.js" defer></script>
+<script src="js/chat.js" defer></script>
 
 <script type="application/ld+json">
 {
@@ -88,6 +92,13 @@
 
 </head>
 <body>
+<div class="pt" id="pt" aria-hidden="true">
+  <div class="pt__inner">
+    <span class="logo logo--lg"><span class="logo__slash">/</span><span class="logo__word">deploy</span><span class="logo__cursor">_</span></span>
+    <p class="pt__msg mono"><b>$</b> deploying <em id="ptDest">/</em></p>
+    <div class="pt__bar"><span></span></div>
+  </div>
+</div>
 
 <!-- ══════════════ BOOT / PRELOADER ══════════════ -->
 <div class="boot" id="boot" aria-hidden="true">
@@ -113,7 +124,7 @@
       <a href="#servicios"><span class="mono nav__idx">02</span> Servicios</a>
       <a href="#proceso"><span class="mono nav__idx">03</span> Proceso</a>
       <a href="#post-deploy"><span class="mono nav__idx">04</span> Post-deploy</a>
-      <a href="/proyectos"><span class="mono nav__idx">05</span> Proyectos</a>
+      <a href="#proyectos"><span class="mono nav__idx">05</span> Proyectos</a>
       <a href="/nosotros"><span class="mono nav__idx">06</span> Nosotros</a>
       <a href="/contacto"><span class="mono nav__idx">07</span> Contacto</a>
     </nav>
@@ -133,17 +144,38 @@
   <a href="#servicios"><span class="mono">02</span> Servicios</a>
   <a href="#proceso"><span class="mono">03</span> Proceso</a>
   <a href="#post-deploy"><span class="mono">04</span> Post-deploy</a>
-  <a href="/proyectos"><span class="mono">05</span> Proyectos</a>
+  <a href="#proyectos"><span class="mono">05</span> Proyectos</a>
   <a href="/nosotros"><span class="mono">06</span> Nosotros</a>
   <a href="/contacto"><span class="mono">07</span> Contacto</a>
   <a href="/contacto" class="btn btn--lime">Empezar proyecto →</a>
 </div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></symbol>
+    <symbol id="i-store" viewBox="0 0 24 24"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></symbol>
+    <symbol id="i-devices" viewBox="0 0 24 24"><rect x="2" y="4" width="14" height="10" rx="2"/><path d="M6 18h6M9 14v4"/><rect x="18" y="8" width="4" height="12" rx="1"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01M6 18h.01"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9M13 17V5M8 17v-3"/></symbol>
+    <symbol id="i-buoy" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></symbol>
+    <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  </defs>
+</svg>
 
 <main id="top">
 
 <!-- ══════════════ HERO ══════════════ -->
 <section class="hero">
   <div class="hero__inner">
+   <div class="hero__copy">
     <div class="hero__tag mono reveal">
       // agenda abierta · 2026
     </div>
@@ -167,6 +199,7 @@
       </a>
       <a href="#servicios" class="btn btn--ghost btn--lg">Conocer los servicios</a>
     </div>
+   </div>
 
     <!-- Terminal -->
     <div class="terminal reveal" aria-hidden="true">
@@ -216,7 +249,7 @@
 ══════════════ fin STATS oculta ══════════════ -->
 
 <!-- ══════════════ A QUIÉN APUNTAMOS ══════════════ -->
-<section class="section audience" id="para-quien">
+<section class="section audience fs" id="para-quien">
   <div class="section__head">
     <span class="eyebrow mono">01 — Para quién</span>
     <h2 class="section__title">
@@ -226,90 +259,74 @@
     </h2>
   </div>
 
-  <div class="audience__lead-row">
-    <p class="section__lead">No hace falta que ya tengas todo resuelto. Si te encontrás en alguno de estos casos, probablemente podamos ayudarte.</p>
-    <div class="audience__ctrl">
-      <button class="rail__btn" id="audiencePrev" aria-label="Ver caso anterior">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13"/></svg>
-      </button>
-      <button class="rail__btn" id="audienceNext" aria-label="Ver caso siguiente">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 L11 8 L6 13"/></svg>
-      </button>
-    </div>
-  </div>
+  <p class="section__lead audience__lead">No hace falta que ya tengas todo resuelto. Si te encontrás en alguno de estos casos, probablemente podamos ayudarte.</p>
 
-  <div class="audience__viewport">
-  <ul class="audience__track" id="audienceTrack">
-    <li class="audience__card reveal">
-      <span class="audience__n mono">01</span>
-      <h3>Estás por hacer un lanzamiento de algo nuevo</h3>
-      <p>Un producto, una marca o un proyecto que necesita empezar con una presencia propia desde el día uno.</p>
-      <span class="audience__tag mono">↳ Landing page</span>
-    </li>
-    <li class="audience__card reveal">
-      <span class="audience__n mono">02</span>
-      <h3>Tu negocio necesita un lugar propio</h3>
-      <p>Tenés un estudio, consultorio, empresa o negocio y necesitás una web que lo presente.</p>
-      <span class="audience__tag mono">↳ Sitio institucional</span>
-    </li>
-    <li class="audience__card reveal">
-      <span class="audience__n mono">03</span>
-      <h3>Vendés productos y querés hacerlo online</h3>
-      <p>Tenés stock, catálogo o producción propia y querés vender directamente desde tu propia tienda online.</p>
-      <span class="audience__tag mono">↳ Tienda online</span>
-    </li>
-    <li class="audience__card reveal">
-      <span class="audience__n mono">04</span>
-      <h3>Tu negocio crece, pero sigue siendo manual</h3>
-      <p>Turnos, pedidos, reservas o datos que todavía manejás entre planillas, cuadernos y mensajes.</p>
-      <span class="audience__tag mono">↳ Web app</span>
-    </li>
-    <li class="audience__card reveal">
-      <span class="audience__n mono">05</span>
-      <h3>Tu trabajo se ve, pero no como debería</h3>
-      <p>Tenés proyectos para mostrar y necesitás un espacio propio donde el trabajo sea protagonista.</p>
-      <span class="audience__tag mono">↳ Portfolio</span>
-    </li>
-    <li class="audience__card reveal">
-      <span class="audience__n mono">06</span>
-      <h3>Tu web es antigua y ya no te representa</h3>
-      <p>Quedó vieja, tarda en cargar o simplemente ya no está a la altura de tu proyecto.</p>
-      <span class="audience__tag mono">↳ Empezamos de cero</span>
-    </li>
-    <li class="audience__card reveal">
-      <span class="audience__n mono">07</span>
-      <h3>Tenés una marca, pero le falta identidad</h3>
-      <p>Sabés qué hacés y qué querés transmitir, pero todavía no tenés una imagen que se sienta realmente tuya.</p>
-      <span class="audience__tag mono">↳ Identidad visual</span>
-    </li>
-    <li class="audience__card reveal">
-      <span class="audience__n mono">08</span>
-      <h3>Tenés la idea, falta construir la marca</h3>
-      <p>Nombre, identidad, tono y aplicaciones: necesitás ordenar todo desde una misma dirección.</p>
-      <span class="audience__tag mono">↳ Identidad de marca</span>
-    </li>
+  <ul class="who">
+      <li class="reveal">
+        <a class="tile tile--lime" href="#servicios">
+          <span class="tile__top"><span class="tile__ico"><svg aria-hidden="true"><use href="#i-rocket"/></svg></span><svg class="tile__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+          <span class="tile__body">
+            <h3>Estás por hacer un lanzamiento de algo nuevo</h3>
+            <p>Un producto, una marca o un proyecto que necesita empezar con una presencia propia desde el día uno.</p>
+            <span class="tile__tag mono">↳ Landing page</span>
+          </span>
+        </a>
+      </li>
+      <li class="reveal">
+        <a class="tile tile--ink" href="#servicios">
+          <span class="tile__top"><span class="tile__ico"><svg aria-hidden="true"><use href="#i-store"/></svg></span><svg class="tile__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+          <span class="tile__body">
+            <h3>Tu negocio necesita un lugar propio</h3>
+            <p>Tenés un estudio, consultorio, empresa o negocio y necesitás una web que lo presente.</p>
+            <span class="tile__tag mono">↳ Sitio institucional</span>
+          </span>
+        </a>
+      </li>
+      <li class="reveal">
+        <a class="tile tile--paper" href="#servicios">
+          <span class="tile__top"><span class="tile__ico"><svg aria-hidden="true"><use href="#i-cart"/></svg></span><svg class="tile__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+          <span class="tile__body">
+            <h3>Vendés productos y querés hacerlo online</h3>
+            <p>Tenés stock, catálogo o producción propia y querés vender directamente desde tu propia tienda online.</p>
+            <span class="tile__tag mono">↳ Tienda online</span>
+          </span>
+        </a>
+      </li>
+      <li class="reveal">
+        <a class="tile tile--ink" href="#servicios">
+          <span class="tile__top"><span class="tile__ico"><svg aria-hidden="true"><use href="#i-devices"/></svg></span><svg class="tile__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+          <span class="tile__body">
+            <h3>Tu negocio crece, pero sigue siendo manual</h3>
+            <p>Turnos, pedidos, reservas o datos que todavía manejás entre planillas, cuadernos y mensajes.</p>
+            <span class="tile__tag mono">↳ Web app</span>
+          </span>
+        </a>
+      </li>
+      <li class="reveal">
+        <a class="tile tile--paper" href="#servicios">
+          <span class="tile__top"><span class="tile__ico"><svg aria-hidden="true"><use href="#i-image"/></svg></span><svg class="tile__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+          <span class="tile__body">
+            <h3>Tu trabajo se ve, pero no como debería</h3>
+            <p>Tenés proyectos para mostrar y necesitás un espacio propio donde el trabajo sea protagonista.</p>
+            <span class="tile__tag mono">↳ Portfolio</span>
+          </span>
+        </a>
+      </li>
+      <li class="reveal">
+        <a class="tile tile--lime tile--cta" href="/contacto">
+          <span class="tile__top"><span class="tile__ico"><svg aria-hidden="true"><use href="#i-edit"/></svg></span><svg class="tile__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+          <span class="tile__body">
+            <h3>¿No te viste en ninguno?</h3>
+            <p>Escribinos igual, nosotros lo resolvemos.</p>
+            <span class="tile__tag mono">↳ Hablemos</span>
+          </span>
+        </a>
+      </li>
   </ul>
-  </div>
-
-  <p class="audience__note mono reveal">
-    // ¿No te viste en ninguno?
-    <br>
-    Escribinos igual, nosotros lo resolvemos.
-  </p>
-
-  <div class="audience__audit-banner reveal">
-    <div>
-      <h3>¿Ya tenés un sitio y no sabés cómo está?</h3>
-      <p>Analizalo gratis: te decimos en segundos qué está bien y qué se puede mejorar en SEO y velocidad.</p>
-    </div>
-    <a href="diagnostico" class="btn btn--lime">
-      Analizar mi sitio <span class="btn__arrow">→</span>
-    </a>
-  </div>
 </section>
 
 <!-- ══════════════ SERVICIOS ══════════════ -->
-<section class="section svcs" id="servicios">
+<section class="section svcs fs" id="servicios">
   <div class="section__head">
     <span class="eyebrow mono">02 — Servicios<span class="eyebrow__progress" aria-hidden="true"></span></span>
     <h2 class="section__title">
@@ -347,11 +364,11 @@
 
     <!-- ── Carrusel de tarjetas ── -->
     <div class="rail-wrap">
-      <div class="rail" id="svcRail" tabindex="0" aria-label="Servicios, usá las flechas para pasar"></div>
-
       <div class="rail__ctrl">
-        <div class="rail__track" aria-hidden="true"><span id="railBar"></span></div>
+        <div class="rail__track" id="railTrack" role="group" aria-label="Elegir servicio"></div>
       </div>
+
+      <div class="rail" id="svcRail" tabindex="0" aria-label="Servicios, usá las flechas para pasar"></div>
     </div>
 
     <!-- Nota, debajo de las tarjetas — alineada con el botón de versión
@@ -469,27 +486,32 @@
 
   </div>
 
-  <!-- ── Lo que va siempre ── -->
-  <div class="baseline reveal">
-    <span class="baseline__k mono">En todos los proyectos web, siempre incluimos</span>
-    <ul class="baseline__list mono">
-      <li>Diseño personalizado adaptado a celular, tablet y computadora</li>
-      <li>Optimización de velocidad y rendimiento</li>
-      <li>Dominio .com.ar por 1 año</li>
-      <li>Hosting por 1 año</li>
-      <li>Certificado de seguridad SSL</li>
-      <li>Configuración SEO básica</li>
-      <li>Google Analytics configurado</li>
-      <li>30 días de soporte después de la entrega</li>
-      <li>Panel para actualizar textos e imágenes</li>
-    </ul>
+</section>
+
+<!-- ══════════════ SERVICIOS 2: SIEMPRE INCLUIMOS + IDENTIDAD ══════════════ -->
+<section class="section incluye fs" id="incluye">
+  <div class="section__head">
+    <span class="eyebrow mono">02 — Servicios</span>
+    <h2 class="section__title">Incluido en cada proyecto<span class="lime">.</span></h2>
   </div>
+  <p class="section__lead incluye__lead">Las bases que traen todos nuestros sitios, sea cual sea el servicio que elijas.</p>
+
+  <ul class="incl">
+      <li class="reveal" tabindex="0" aria-describedby="tip1"><span class="incl__ico"><svg aria-hidden="true"><use href="#i-devices"/></svg></span><span>Diseño personalizado adaptado a celular, tablet y computadora</span><span class="incl__tip" role="tooltip" id="tip1">El sitio se ve y funciona bien en cualquier pantalla, sin versiones aparte: celular, tablet o computadora.</span></li>
+      <li class="reveal" tabindex="0" aria-describedby="tip2"><span class="incl__ico"><svg aria-hidden="true"><use href="#i-gauge"/></svg></span><span>Optimización de velocidad y rendimiento</span><span class="incl__tip" role="tooltip" id="tip2">Cuidamos el peso de las imágenes y del código para que la página cargue rápido, en cualquier conexión.</span></li>
+      <li class="reveal" tabindex="0" aria-describedby="tip3"><span class="incl__ico"><svg aria-hidden="true"><use href="#i-globe"/></svg></span><span>Dominio .com.ar por 1 año</span><span class="incl__tip" role="tooltip" id="tip3">Tu dirección web, por ejemplo tumarca.com.ar. Si ya tenés una trabajamos sobre esa; si no, te ayudamos a elegirla y registrarla. Queda siempre a tu nombre.</span></li>
+      <li class="reveal" tabindex="0" aria-describedby="tip4"><span class="incl__ico"><svg aria-hidden="true"><use href="#i-server"/></svg></span><span>Hosting por 1 año</span><span class="incl__tip" role="tooltip" id="tip4">El lugar donde vive tu sitio para estar online todos los días. Lo dejamos publicado y configurado por 1 año.</span></li>
+      <li class="reveal" tabindex="0" aria-describedby="tip5"><span class="incl__ico"><svg aria-hidden="true"><use href="#i-shield"/></svg></span><span>Certificado de seguridad SSL</span><span class="incl__tip" role="tooltip" id="tip5">El candadito del navegador: protege la conexión de quienes visitan tu sitio y evita el cartel de "sitio no seguro".</span></li>
+      <li class="reveal" tabindex="0" aria-describedby="tip6"><span class="incl__ico"><svg aria-hidden="true"><use href="#i-search"/></svg></span><span>Configuración SEO básica</span><span class="incl__tip" role="tooltip" id="tip6">Dejamos lo esencial listo (títulos, descripciones y estructura) para que Google entienda de qué trata tu sitio.</span></li>
+      <li class="reveal" tabindex="0" aria-describedby="tip7"><span class="incl__ico"><svg aria-hidden="true"><use href="#i-chart"/></svg></span><span>Google Analytics configurado</span><span class="incl__tip" role="tooltip" id="tip7">Las métricas quedan listas para que veas cuántas personas entran, de dónde llegan, qué páginas visitan y qué acciones realizan.</span></li>
+      <li class="reveal" tabindex="0" aria-describedby="tip8"><span class="incl__ico"><svg aria-hidden="true"><use href="#i-buoy"/></svg></span><span>30 días de soporte después de la entrega</span><span class="incl__tip" role="tooltip" id="tip8">Durante los primeros 30 días estamos disponibles para acompañarte con cualquier ajuste o duda que aparezca.</span></li>
+      <li class="reveal" tabindex="0" aria-describedby="tip9"><span class="incl__ico"><svg aria-hidden="true"><use href="#i-edit"/></svg></span><span>Panel para actualizar textos e imágenes</span><span class="incl__tip" role="tooltip" id="tip9">Cuando el proyecto lo necesita, un panel conectado al sitio para cambiar textos, fotos, productos o precios sin tocar código. Te mostramos cómo usarlo antes de entregar.</span></li>
+  </ul>
 
   <!-- La identidad de marca ya no es un servicio aparte (ver la nota en
        js/services.js) - se ofrece como complemento del sitio, nunca
-       como diseño gráfico suelto. Reusa la imagen del que era el
-       primer servicio de "Identidad visual". -->
-  <div class="svcs__identity-banner">
+       como diseño gráfico suelto. -->
+  <div class="svcs__identity-banner reveal">
     <button type="button" class="svcs__identity-banner-thumb" id="identityBannerThumb" aria-label="Ver imagen en grande">
       <img src="img/servicios/logo-identidad-basica.jpg" alt="Ejemplo de identidad de marca: logo, paleta de colores y tipografías" loading="lazy" />
     </button>
@@ -505,6 +527,7 @@
   </div>
 
 </section>
+
 
 <!-- ══════════════ PROCESO ══════════════ -->
 <section class="section process" id="proceso">
@@ -551,56 +574,52 @@
 </section>
 
 <!-- ══════════════ SOPORTE ══════════════ -->
-<section class="section support" id="post-deploy">
+<section class="section support fs" id="post-deploy">
   <div class="section__head">
     <span class="eyebrow mono">04 — Post-deploy</span>
     <h2 class="section__title">Después del <em>deploy</em><span class="dots lime" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></h2>
   </div>
 
-  <div class="support__lead-row">
-    <p class="section__lead">Que el proyecto esté online no significa que quede quieto. Dejamos todo preparado para que puedas seguir usándolo, midiéndolo y actualizándolo con el tiempo.</p>
-    <div class="support__ctrl">
-      <button class="rail__btn" id="supportPrev" aria-label="Ver funcionalidad anterior">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13"/></svg>
-      </button>
-      <button class="rail__btn" id="supportNext" aria-label="Ver funcionalidad siguiente">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 L11 8 L6 13"/></svg>
-      </button>
-    </div>
-  </div>
+  <p class="section__lead support__lead">Que el proyecto esté online no significa que quede quieto. Dejamos todo preparado para que puedas seguir usándolo, midiéndolo y actualizándolo con el tiempo.</p>
 
-  <div class="support__viewport">
-  <ul class="support__grid" id="supportTrack">
-    <li class="support__card reveal">
-      <span class="support__n mono">01</span>
-      <h3>Sabés qué está pasando</h3>
-      <p>Las métricas quedan configuradas para que puedas seguir las visitas, de dónde llegan, qué páginas recorren y qué acciones realizan en tu sitio.</p>
-      <span class="support__tag mono">↳ analytics siempre activas</span>
+  <ul class="post">
+    <li class="post__main reveal">
+      <span class="post__ico"><svg aria-hidden="true"><use href="#i-chart"/></svg></span>
+      <div class="post__txt">
+        <h3><span class="mono">01</span> Sabés qué está pasando</h3>
+        <p>Las métricas quedan configuradas para que puedas seguir las visitas, de dónde llegan, qué páginas recorren y qué acciones realizan en tu sitio.</p>
+        <span class="post__tag mono">↳ analytics siempre activas</span>
+      </div>
     </li>
-    <li class="support__card reveal">
-      <span class="support__n mono">02</span>
-      <h3>Lo actualizás cuando quieras</h3>
-      <p>Si tu proyecto lo necesita, podemos conectarlo a un panel simple para cambiar textos, fotos, proyectos, precios, productos o stock sin tocar código.</p>
-      <span class="support__tag mono">↳ el contenido queda en tus manos</span>
+    <li class="post__item reveal">
+      <span class="post__ico"><svg aria-hidden="true"><use href="#i-edit"/></svg></span>
+      <div class="post__txt">
+        <h3><span class="mono">02</span> Lo actualizás cuando quieras</h3>
+        <p>Si tu proyecto lo necesita, podemos conectarlo a un panel simple para cambiar textos, fotos, proyectos, precios, productos o stock sin tocar código.</p>
+        <span class="post__tag mono">↳ el contenido queda en tus manos</span>
+      </div>
     </li>
-    <li class="support__card reveal">
-      <span class="support__n mono">03</span>
-      <h3>Podemos seguir cerca</h3>
-      <p>También ofrecemos mantenimiento para ocuparnos de actualizaciones, cambios de contenido, ajustes, rendimiento y cualquier cosa que vaya apareciendo con el uso.</p>
-      <span class="support__tag mono">↳ mantenimiento opcional</span>
+    <li class="post__item reveal">
+      <span class="post__ico"><svg aria-hidden="true"><use href="#i-buoy"/></svg></span>
+      <div class="post__txt">
+        <h3><span class="mono">03</span> Podemos seguir cerca</h3>
+        <p>También ofrecemos mantenimiento para ocuparnos de actualizaciones, cambios de contenido, ajustes, rendimiento y cualquier cosa que vaya apareciendo con el uso.</p>
+        <span class="post__tag mono">↳ mantenimiento opcional</span>
+      </div>
     </li>
-    <li class="support__card reveal">
-      <span class="support__n mono">04</span>
-      <h3>Tu proyecto puede seguir creciendo</h3>
-      <p>Una nueva sección, otra funcionalidad, una integración o algo que hoy todavía no necesitás. Lo que construimos puede seguir evolucionando con tu proyecto.</p>
-      <span class="support__tag mono">↳ nada queda cerrado para siempre</span>
+    <li class="post__main reveal">
+      <span class="post__ico"><svg aria-hidden="true"><use href="#i-sprout"/></svg></span>
+      <div class="post__txt">
+        <h3><span class="mono">04</span> Tu proyecto puede seguir creciendo</h3>
+        <p>Una nueva sección, otra funcionalidad, una integración o algo que hoy todavía no necesitás. Lo que construimos puede seguir evolucionando con tu proyecto.</p>
+        <span class="post__tag mono">↳ nada queda cerrado para siempre</span>
+      </div>
     </li>
   </ul>
-  </div>
 </section>
 
 <!-- ══════════════ PROYECTOS ══════════════ -->
-<section class="section projects" id="proyectos">
+<section class="section projects fs" id="proyectos">
   <div class="section__head">
     <span class="eyebrow mono">05 — Proyectos</span>
     <h2 class="section__title">
@@ -608,43 +627,59 @@
       <br>
       hicimos realidad<span class="lime">.</span>
     </h2>
-    <p class="section__lead projects__lead">
-      Cada proyecto que llega a producción termina acá.
-      Entrá, navegá y fijate cómo una idea se convierte en algo real.
-    </p>
-    <a href="proyectos" class="proj-viewall mono">Ver todos los proyectos <span class="btn__arrow">→</span></a>
   </div>
+  <p class="section__lead projects__lead">
+    Cada proyecto que llega a producción termina acá.
+    Entrá, navegá y fijate cómo una idea se convierte en algo real.
+  </p>
 
-  <div class="filters mono" id="filters" role="tablist" aria-label="Filtrar proyectos"></div>
+  <div class="filters pf__filters mono" id="pfFilters" role="group" aria-label="Filtrar proyectos"></div>
 
-  <div class="proj-grid" id="projGrid"></div>
-
-  <div class="proj-more" id="projMore" hidden></div>
-
-  <div class="proj-empty" id="projEmpty" hidden>
-    <p class="mono">// no hay proyectos en esta categoría todavía</p>
-  </div>
-
-  <div class="proj-examples">
-    <a href="proyectos#ejemplos" class="proj-examples__toggle mono">
-      Ver los sitios de ejemplo que armamos <span class="btn__arrow">→</span>
-    </a>
+  <div class="pf reveal" id="pf">
+    <div class="pf__viewport">
+      <div class="pf__track" id="pfTrack"></div>
+    </div>
+    <div class="pf__bar">
+      <div class="pf__nav">
+        <span class="pf__count mono" id="pfCount">01/01</span>
+        <button class="rail__btn" id="pfPrev" aria-label="Proyecto anterior">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13"/></svg>
+        </button>
+        <button class="rail__btn" id="pfNext" aria-label="Proyecto siguiente">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 L11 8 L6 13"/></svg>
+        </button>
+      </div>
+    </div>
   </div>
 </section>
 
-<!-- ══════════════ CTA FINAL ══════════════
-     Nosotros y Preguntas+Contacto se mudaron a /nosotros y /contacto
-     (ver el pedido de reordenar la navbar) - esto es lo único que
-     queda de esas secciones en el home, a modo de cierre. -->
-<section class="section cta-final">
-  <div class="cta-banner reveal">
-    <div>
-      <p class="cta-banner__title">¿Tenés un proyecto en mente?</p>
-      <p class="cta-banner__desc">Contanos qué necesitás y lo charlamos sin compromiso.</p>
+<!-- ══════════════ DIAGNÓSTICO ══════════════ -->
+<section class="diag fs" id="diagnostico">
+  <div class="diag__top">
+    <div class="diag__inner">
+      <div class="diag__main reveal">
+        <span class="eyebrow mono">Contacto</span>
+        <h2 class="section__title">¿Tenés un proyecto<br>en mente<span class="lime">?</span></h2>
+        <p class="section__lead diag__lead">Contanos qué necesitás y lo charlamos sin compromiso.</p>
+        <a href="/contacto" class="btn btn--lime btn--lg">Contactanos <span class="btn__arrow">→</span></a>
+      </div>
     </div>
-    <a href="/contacto" class="btn btn--lime cta-banner__btn">
-      Contactanos <span class="btn__arrow">→</span>
-    </a>
+  </div>
+
+  <div class="diag__bottom">
+    <div class="diag__inner">
+      <div class="diag__bar reveal">
+        <div class="diag__copy">
+          <h3>¿Ya tenés un sitio y no sabés cómo está?</h3>
+          <p>Analizalo gratis: te decimos qué está bien y qué se puede mejorar en SEO y velocidad, en palabras simples.</p>
+        </div>
+        <form class="diag__form" action="/diagnostico" method="get">
+          <label for="homeDiagUrl" class="diag__label mono">URL de tu sitio</label>
+          <input id="homeDiagUrl" class="diag__input mono" name="url" type="text" placeholder="tusitio.com" inputmode="url" autocomplete="url" autocapitalize="off" autocorrect="off" spellcheck="false" required />
+          <button type="submit" class="btn btn--lime">Analizar mi sitio <span class="btn__arrow">→</span></button>
+        </form>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -699,16 +734,6 @@
 </footer>
 
 <button class="totop" id="toTop" aria-label="Volver arriba">↑</button>
-
-<a
-  class="whatsapp-float"
-  href="https://wa.me/5491125851237?text=%C2%A1Hola!%20Me%20gustar%C3%ADa%20empezar%20un%20proyecto%20con%20ustedes.%20%C2%BFCoordinamos%20una%20reuni%C3%B3n%3F"
-  target="_blank" rel="noopener" aria-label="Escribinos por WhatsApp"
->
-  <svg viewBox="0 0 448 512" fill="currentColor" aria-hidden="true">
-    <path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/>
-  </svg>
-</a>
 
 <div class="lightbox" id="lightbox" hidden>
   <button class="lightbox__close" id="lightboxClose" aria-label="Cerrar imagen">✕</button>

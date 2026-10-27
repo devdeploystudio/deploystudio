@@ -4,6 +4,7 @@
 
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#FAFAF8" />
 <title>Nosotros | Deploy Studio</title>
 <meta name="description" content="Un estudio chico, hecho a mano. Conocé al equipo de Deploy Studio: diseño, desarrollo y estrategia de marca sin intermediarios ni trabajo tercerizado." />
 <link rel="canonical" href="https://deploystudio.com.ar/nosotros" />
@@ -28,13 +29,41 @@
   crossorigin
 />
 
+<script>try{if(sessionStorage.getItem('deploy_pt'))document.documentElement.classList.add('pt-in')}catch(e){}</script>
 <link rel="stylesheet" href="css/styles.min.css" />
 <link rel="stylesheet" href="css/proyectos.css" />
 
 </head>
 <body class="legal">
+<div class="pt" id="pt" aria-hidden="true">
+  <div class="pt__inner">
+    <span class="logo logo--lg"><span class="logo__slash">/</span><span class="logo__word">deploy</span><span class="logo__cursor">_</span></span>
+    <p class="pt__msg mono"><b>$</b> deploying <em id="ptDest">/</em></p>
+    <div class="pt__bar"><span></span></div>
+  </div>
+</div>
 
 <div class="spot" id="spot" aria-hidden="true"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></symbol>
+    <symbol id="i-store" viewBox="0 0 24 24"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></symbol>
+    <symbol id="i-devices" viewBox="0 0 24 24"><rect x="2" y="4" width="14" height="10" rx="2"/><path d="M6 18h6M9 14v4"/><rect x="18" y="8" width="4" height="12" rx="1"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01M6 18h.01"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9M13 17V5M8 17v-3"/></symbol>
+    <symbol id="i-buoy" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></symbol>
+    <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  </defs>
+</svg>
 
 <header class="nav" id="nav">
   <div class="nav__inner">
@@ -47,7 +76,7 @@
       <a href="/#servicios"><span class="mono nav__idx">02</span> Servicios</a>
       <a href="/#proceso"><span class="mono nav__idx">03</span> Proceso</a>
       <a href="/#post-deploy"><span class="mono nav__idx">04</span> Post-deploy</a>
-      <a href="/proyectos"><span class="mono nav__idx">05</span> Proyectos</a>
+      <a href="/#proyectos"><span class="mono nav__idx">05</span> Proyectos</a>
       <a href="/nosotros" class="is-active"><span class="mono nav__idx">06</span> Nosotros</a>
       <a href="/contacto"><span class="mono nav__idx">07</span> Contacto</a>
     </nav>
@@ -67,7 +96,7 @@
   <a href="/#servicios"><span class="mono">02</span> Servicios</a>
   <a href="/#proceso"><span class="mono">03</span> Proceso</a>
   <a href="/#post-deploy"><span class="mono">04</span> Post-deploy</a>
-  <a href="/proyectos"><span class="mono">05</span> Proyectos</a>
+  <a href="/#proyectos"><span class="mono">05</span> Proyectos</a>
   <a href="/nosotros" class="is-active"><span class="mono">06</span> Nosotros</a>
   <a href="/contacto"><span class="mono">07</span> Contacto</a>
   <a href="/contacto" class="btn btn--lime">Empezar proyecto →</a>
@@ -76,6 +105,7 @@
 <main class="proj-page-main has-fixed-nav">
 
   <section class="about proj-page-block" id="nosotros">
+    <div class="about__screen">
     <div class="section__head">
       <span class="eyebrow mono">- Nosotros</span>
       <h1 class="section__title">
@@ -95,50 +125,54 @@
         <p>Además de diseñadores y desarrolladores, <strong class="lime">somos arquitectos.</strong> Esa mezcla de disciplinas atraviesa nuestra forma de trabajar: antes de decidir cómo se ve algo, pensamos <strong class="lime">para qué sirve, cómo se organiza y cómo lo va a recorrer quien lo use.</strong> Programa antes que forma, recorrido antes que decoración. Cambia la escala y cambia la herramienta, pero la lógica de proyecto sigue siendo la misma.</p>
         <p>Trabajamos con <strong class="lime">pocos proyectos a la vez, a propósito.</strong> Así podemos involucrarnos de verdad en cada uno, entender qué necesitás y acompañar las decisiones durante todo el proceso. Estamos presentes desde las primeras ideas hasta que el proyecto está listo para salir.</p>
 
-        <div class="baseline">
-          <span class="baseline__k mono">Cómo trabajamos</span>
-          <ul class="baseline__list mono">
-            <li>Una charla, no un formulario</li>
-            <li>Presupuesto claro antes de arrancar</li>
-            <li>Los archivos son tuyos, siempre</li>
-            <li>Máxima calidad en cada detalle</li>
-            <li>Seguimos ahí después de entregar</li>
-          </ul>
+      </div>
+    </div>
+    </div>
+
+    <div class="about__more">
+      <div class="how">
+        <span class="baseline__k mono">Cómo trabajamos</span>
+        <ul class="how__list">
+          <li><span class="incl__ico"><svg aria-hidden="true"><use href="#i-edit"/></svg></span><span>Una charla, no un formulario</span></li>
+          <li><span class="incl__ico"><svg aria-hidden="true"><use href="#i-chart"/></svg></span><span>Presupuesto claro antes de arrancar</span></li>
+          <li><span class="incl__ico"><svg aria-hidden="true"><use href="#i-shield"/></svg></span><span>Los archivos son tuyos, siempre</span></li>
+          <li><span class="incl__ico"><svg aria-hidden="true"><use href="#i-sprout"/></svg></span><span>Máxima calidad en cada detalle</span></li>
+          <li><span class="incl__ico"><svg aria-hidden="true"><use href="#i-buoy"/></svg></span><span>Seguimos ahí después de entregar</span></li>
+        </ul>
+      </div>
+
+      <ul class="team__grid">
+        <li class="team__card">
+          <img class="team__photo" src="img/team-ignacio.jpg" alt="Foto de Ignacio González Trezza" width="480" height="480" loading="lazy" />
+          <div class="team__info">
+            <h3>Ignacio González Trezza</h3>
+            <span class="team__role mono">Estrategia de marca · Visión comercial</span>
+            <p>Se mete en el proyecto para entender qué hay que contar, a quién y de qué manera. Define la dirección para que la identidad se sienta propia y represente fielmente a la marca.</p>
+          </div>
+        </li>
+        <li class="team__card">
+          <img class="team__photo" src="img/team-mariana.jpg" alt="Foto de Mariana Mungo" width="480" height="480" loading="lazy" />
+          <div class="team__info">
+            <h3>Mariana Mungo</h3>
+            <span class="team__role mono">Diseño · Desarrollo</span>
+            <p>Convierte esa dirección en algo que se puede ver y usar. Diseña la experiencia y desarrolla cada sitio o aplicación hasta llevarlo a producción.</p>
+          </div>
+        </li>
+      </ul>
+
+      <div class="about__cta">
+        <div class="cta-banner">
+          <div>
+            <p class="cta-banner__title">¿Tenés un proyecto en mente?</p>
+            <p class="cta-banner__desc">Contanos qué necesitás y lo charlamos sin compromiso.</p>
+          </div>
+          <a href="/contacto" class="btn btn--lime cta-banner__btn">
+            Contactanos <span class="btn__arrow">→</span>
+          </a>
         </div>
       </div>
     </div>
-
-    <ul class="team__grid">
-      <li class="team__card">
-        <img class="team__photo" src="img/team-ignacio.jpg" alt="Foto de Ignacio González Trezza" width="480" height="480" loading="lazy" />
-        <div class="team__info">
-          <h3>Ignacio González Trezza</h3>
-          <span class="team__role mono">Estrategia de marca · Visión comercial</span>
-          <p>Se mete en el proyecto para entender qué hay que contar, a quién y de qué manera. Define la dirección para que la identidad se sienta propia y represente fielmente a la marca.</p>
-        </div>
-      </li>
-      <li class="team__card">
-        <img class="team__photo" src="img/team-mariana.jpg" alt="Foto de Mariana Mungo" width="480" height="480" loading="lazy" />
-        <div class="team__info">
-          <h3>Mariana Mungo</h3>
-          <span class="team__role mono">Diseño · Desarrollo</span>
-          <p>Convierte esa dirección en algo que se puede ver y usar. Diseña la experiencia y desarrolla cada sitio o aplicación hasta llevarlo a producción.</p>
-        </div>
-      </li>
-    </ul>
   </section>
-
-  <div class="proj-page-block">
-    <div class="cta-banner">
-      <div>
-        <p class="cta-banner__title">¿Tenés un proyecto en mente?</p>
-        <p class="cta-banner__desc">Contanos qué necesitás y lo charlamos sin compromiso.</p>
-      </div>
-      <a href="/contacto" class="btn btn--lime cta-banner__btn">
-        Contactanos <span class="btn__arrow">→</span>
-      </a>
-    </div>
-  </div>
 
 </main>
 
@@ -192,6 +226,8 @@
 <button class="totop" id="toTop" aria-label="Volver arriba">↑</button>
 
 <script src="js/site-nav.js" defer></script>
+<script src="js/transicion.js" defer></script>
+<script src="js/chat.js" defer></script>
 <script>
   document.addEventListener('DOMContentLoaded', function(){
     var y = document.getElementById('year');

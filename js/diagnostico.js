@@ -101,6 +101,16 @@
       });
   });
 
+  // Si llega desde el home (?url=tusitio.com), se completa el campo y se
+  // analiza solo - el visitante ya escribió su URL en el bloque del home.
+  (function autoDesdeHome(){
+    const q = new URLSearchParams(location.search).get('url');
+    if (!q) return;
+    urlInput.value = q;
+    if (typeof form.requestSubmit === 'function') form.requestSubmit();
+    else form.dispatchEvent(new Event('submit', { cancelable: true }));
+  })();
+
   function normalizeUrl(input){
     let s = input.trim();
     if (!s) return null;
