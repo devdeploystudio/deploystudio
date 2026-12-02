@@ -3171,3 +3171,6 @@ button,.btn,.chip,.filter,.svcs__tab,.rail__btn,.chat__chip{-webkit-user-select:
 @media (max-width:340px){
   .hero__title{font-size:42px}
 }
+
+/* Campo trampa del formulario (honeypot): fuera de pantalla, sin ocupar lugar */
+.hp{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}

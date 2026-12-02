@@ -19,9 +19,10 @@
   if(!form) return;
 
   const EMAIL = 'contact.deploystudio@gmail.com';
-  // Cloudflare Worker propio (worker/contact.js) que manda el mail vía
-  // Resend - reemplaza a FormSubmit.co.
-  const FORM_ENDPOINT = 'https://contacto.contact-deploystudio.workers.dev';
+  // Cloudflare Worker propio (worker/formulario.js): manda el mail con el envío
+  // de Cloudflare, gratis y sin tope mensual. Reemplaza al Worker anterior
+  // "contacto" (worker/contact.js, con Resend), que queda de respaldo.
+  const FORM_ENDPOINT = 'https://formulario.contact-deploystudio.workers.dev';
   const WHATSAPP = '5491125851237';
   const btn = form.querySelector('button[type="submit"]');
 
@@ -72,7 +73,7 @@
       const res = await fetch(FORM_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nombre, email, marca, servicios, mensaje }),
+        body: JSON.stringify({ nombre, email, marca, servicios, mensaje, website: (data.get('website') || '').toString() }),
       });
       if(!res.ok) throw new Error('submit failed');
 
