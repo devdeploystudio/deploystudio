@@ -3174,3 +3174,11 @@ button,.btn,.chip,.filter,.svcs__tab,.rail__btn,.chat__chip{-webkit-user-select:
 
 /* Campo trampa del formulario (honeypot): fuera de pantalla, sin ocupar lugar */
 .hp{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+
+/* ══════════════ DESTELLO DEL CURSOR SOBRE TODOS LOS FONDOS ══════════════
+   Estaba detrás del contenido (z-index 0), así que los bloques con fondo
+   blanco opaco lo tapaban. Ahora va por encima (debajo del nav y del chat) con
+   mix-blend-mode:multiply: tiñe de lima cualquier fondo claro y nunca aclara ni
+   pisa el texto. Sobre los bloques oscuros no se nota y siguen usando su propia
+   copia. */
+.spot{z-index:20;mix-blend-mode:multiply}
