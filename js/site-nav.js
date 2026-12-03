@@ -59,3 +59,27 @@
     if(e.key === 'Escape') toggle(false);
   });
 })();
+
+/* ─────────── ANALYTICS ───────────
+   Mismos eventos que el home (js/script.js, sección 14): estas páginas no
+   cargan ese archivo, así que sin esto no se medían sus clics. */
+(function analytics(){
+  document.addEventListener('click', function(e){
+    var link = e.target.closest('a[href]');
+    if(!link || typeof gtag !== 'function') return;
+    var href = link.href;
+
+    if(href.indexOf('wa.me/') > -1) gtag('event', 'click_whatsapp');
+    if(href.indexOf('instagram.com/') > -1) gtag('event', 'click_instagram');
+    if(href.indexOf('mail.google.com/') > -1 || href.indexOf('mailto:') === 0) gtag('event', 'click_email');
+
+    /* Navegación interna: navbar, menú del celular y footer */
+    var zona = link.closest('footer, nav, .mobile-menu');
+    if(zona && link.origin === location.origin){
+      gtag('event', 'navigation_click', {
+        navigation_area: link.closest('footer') ? 'footer' : 'navbar',
+        section_name: link.hash.replace('#', '') || link.pathname.replace(/^\/|\/$|\.html$/g, '') || 'inicio'
+      });
+    }
+  });
+})();

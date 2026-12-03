@@ -416,6 +416,7 @@
   // visitante contra el negocio) - se ocultan para dejar ver las
   // acciones que sí importan (clics a WhatsApp, formularios, etc.).
   const AUTOMATIC_EVENTS = ['page_view', 'session_start', 'user_engagement', 'first_visit', 'scroll', 'click'];
+  const CONTACT_EVENTS = ['click_whatsapp', 'click_instagram', 'click_email', 'click_linkedin', 'click_facebook', 'click_maps', 'generate_lead', 'form_submit'];
 
   /* ─────────── 7. Barra horizontal (SVG a mano, sin librerías) ─────────── */
   function renderBars(container, items, opts){
@@ -700,8 +701,10 @@
     if (pctMobile != null){
       parts.push(`El <b>${formatPct(pctMobile)}%</b> de tus visitantes entró desde el celular.`);
     }
-    if (eventItems && eventItems.length){
-      parts.push(`La acción de contacto más frecuente fue <b>${escapeHtml(labelEvent(eventItems[0].label))}</b>, con ${formatNumber(eventItems[0].value)} veces.`);
+    // Solo cuentan como "contacto" estos: navegar o abrir el chat no es contactar.
+    const topContact = eventItems && eventItems.find(i => CONTACT_EVENTS.includes(i.label));
+    if (topContact){
+      parts.push(`La acción de contacto más frecuente fue <b>${escapeHtml(labelEvent(topContact.label))}</b>, con ${formatNumber(topContact.value)} veces.`);
     }
     if (newReturningItems){
       const pctReturning = (totalReturningUsers / (totalNewUsers + totalReturningUsers)) * 100;
@@ -762,9 +765,23 @@
     click_whatsapp: 'Clics a WhatsApp',
     click_instagram: 'Clics a Instagram',
     click_email: 'Clics a email',
+    click_linkedin: 'Clics a LinkedIn',
+    click_facebook: 'Clics a Facebook',
+    click_maps: 'Clics a Cómo llegar (mapa)',
     form_start: 'Formularios iniciados',
     generate_lead: 'Formularios enviados',
     navigation_click: 'Clics de navegación',
+    chat_open: 'Aperturas del chat',
+    form_submit: 'Formularios enviados (detección de Google)',
+    file_download: 'Descargas de archivos',
+    video_start: 'Videos iniciados',
+    video_progress: 'Avance en videos',
+    video_complete: 'Videos vistos completos',
+    view_search_results: 'Búsquedas en el sitio',
+    view_item: 'Productos vistos',
+    add_to_cart: 'Agregados al carrito',
+    begin_checkout: 'Compras iniciadas',
+    purchase: 'Compras',
     qualify_lead: 'Contacto cualificado',
     close_convert_lead: 'Cliente convertido',
   };

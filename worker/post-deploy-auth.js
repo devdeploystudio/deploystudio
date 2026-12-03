@@ -34,6 +34,10 @@ const ALLOWED_EMAILS = [
   'proyecto.s3object@gmail.com',
   'francosantilli71@gmail.com',
   'santinoschembari.s@gmail.com',
+  // Belfast CM
+  'info@belfastcm.com',
+  'felicitas.roques@gmail.com',
+  'belfast.arq@gmail.com',
 ];
 
 const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 días

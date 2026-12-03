@@ -1356,23 +1356,19 @@ document.getElementById('year').textContent = new Date().getFullYear();
       gtag('event', 'click_instagram');
     }
 
-    if(href.includes('mail.google.com/')){
+    if(href.includes('mail.google.com/') || href.startsWith('mailto:')){
       gtag('event', 'click_email');
     }
   });
 
-  /* Navegación interna: navbar + footer */
+  /* Navegación interna: navbar, menú del celular y footer (anclas y páginas) */
   document.addEventListener('click', e => {
-    const link = e.target.closest('nav a[href^="#"], footer a[href^="#"]');
+    const link = e.target.closest('nav a[href], .mobile-menu a[href], footer a[href]');
 
-    if(!link || typeof gtag !== 'function') return;
-
-    const href = link.getAttribute('href');
+    if(!link || typeof gtag !== 'function' || link.origin !== location.origin) return;
 
     const sectionName =
-      href === '#' || href === '#inicio'
-        ? 'inicio'
-        : href.replace('#', '');
+      link.hash.replace('#', '') || link.pathname.replace(/^\/|\/$|\.html$/g, '') || 'inicio';
 
     const navigationArea =
       link.closest('footer')

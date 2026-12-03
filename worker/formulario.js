@@ -8,8 +8,15 @@
    - Binding Send Email, nombre: EMAIL
    - Variable REMITENTE (Text): formulario@deploystudio.com.ar
    - Variable SITIOS (Text): {"https://sitio.com":{"nombre":"Nombre","destino":"mail@destino.com","acento":"#84E600","logo":"https://sitio.com/logo-mail.png"}}
-     El destino lo decide el origen del pedido, nunca el navegador. "acento" y "logo" (opcionales)
-     son el color de marca y el logo PNG del cliente para el mail.
+     El destino lo decide el origen del pedido, nunca el navegador. Todo lo demás es
+     opcional y sirve para que el mail respete la marca de cada cliente:
+       "acento": color de marca (#rrggbb)   "fondo": fondo del mail (#rrggbb, por defecto crema #FAFAF8)   "colorBoton": otro color para el botón (#rrggbb, si no, usa el acento)   "logo": URL https de un PNG transparente de trazo oscuro
+       "logoTexto": { "principal": "BELFAST", "secundaria": ["Construction", "Management."] } logo armado con texto:
+          se adapta solo al modo oscuro de Gmail (una imagen no). Tiene prioridad sobre "logo". "fuenteLogo" opcional.
+       "fuente", "fuenteTitulos", "fuenteEtiquetas": sans | moderna | humanista | serif | mono
+       "etiquetas": { nombre, email, telefono, ubicacion, marca, servicios, mensaje } (rótulos de cada dato)
+       "textos": { titulo, subtitulo, boton, pie, enviado, asunto, preheader } con {nombre} {sitio} {marca} {origen}
+     Ejemplo: "etiquetas":{"email":"Correo electrónico","ubicacion":"Ubicación de la obra"}
    - PERMITIR_LOCALHOST = 1 solo para probar (sacarla después).
 
    Ojo: el destino tiene que ser una dirección VERIFICADA en Email Routing; si no, el
@@ -87,9 +94,63 @@ function textoLargo(v) {
    escritos en el propio HTML (nada de hojas de estilo ni tipografías web) y
    respetan el fondo de una <table>/<td> con bgcolor, no el de un <div>.
    TODO lo que escribe la persona pasa por esc(). */
-const SANS = "Arial,Helvetica,sans-serif";
-const MONO = "'Courier New',Courier,monospace";
 const FONDO = '#FAFAF8', TINTA = '#0D0D0D', LINEA = '#E3E3DD', GRIS = '#6B6B6B';
+
+/* ── Personalización por sitio (todo opcional, dentro de SITIOS) ──
+   Los mails no cargan fuentes web: solo se pueden elegir tipografías que ya traen los
+   dispositivos. Estas son las opciones ("fuente", "fuenteTitulos", "fuenteEtiquetas"):
+     sans (Arial), moderna (Helvetica Neue), humanista (Trebuchet), serif (Georgia), mono (Courier).
+   "etiquetas" cambia los rótulos de cada dato y "textos" las frases fijas del mail. En los
+   textos se puede usar {nombre}, {sitio}, {marca} y {origen}. Lo que no se defina usa el
+   valor de Deploy, así que un sitio sin personalizar se ve igual que siempre. */
+const FUENTES = {
+  sans: 'Arial,Helvetica,sans-serif',
+  moderna: "'Helvetica Neue',Helvetica,Arial,sans-serif",
+  humanista: "'Trebuchet MS','Segoe UI',Verdana,sans-serif",
+  serif: "Georgia,'Times New Roman',serif",
+  mono: "'Courier New',Courier,monospace",
+};
+const ETIQUETAS_BASE = { nombre: 'Nombre', email: 'Email', telefono: 'Teléfono', ubicacion: 'Ubicación', marca: 'Proyecto / marca', servicios: 'Servicios', mensaje: 'Mensaje' };
+const TEXTOS_BASE = {
+  titulo: 'Nueva consulta',
+  subtitulo: 'Escribió desde {sitio}',
+  boton: 'Responder a {nombre}',
+  pie: 'Podés contestar este mail: le llega a quien escribió.',
+  enviado: 'Enviado desde {origen}',
+  asunto: 'Nueva consulta de {nombre}',
+  preheader: '{nombre} escribió desde {sitio}',
+};
+
+// Texto de configuración: una línea, sin caracteres de control, con tope de largo.
+function cfgTexto(v, max) {
+  return typeof v === 'string' ? String(v).replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').trim().slice(0, max || 120) : '';
+}
+function fuentesDe(sitio) {
+  const f = (k, base) => FUENTES[cfgTexto(sitio && sitio[k], 20)] || base;
+  const cuerpo = f('fuente', FUENTES.sans);
+  return { cuerpo, titulos: f('fuenteTitulos', cuerpo), etiquetas: f('fuenteEtiquetas', FUENTES.mono) };
+}
+function etiquetasDe(sitio) {
+  const custom = sitio && typeof sitio.etiquetas === 'object' && sitio.etiquetas ? sitio.etiquetas : {};
+  const out = {};
+  for (const k of Object.keys(ETIQUETAS_BASE)) out[k] = cfgTexto(custom[k], 60) || ETIQUETAS_BASE[k];
+  return out;
+}
+function textosDe(sitio) {
+  const custom = sitio && typeof sitio.textos === 'object' && sitio.textos ? sitio.textos : {};
+  const out = {};
+  for (const k of Object.keys(TEXTOS_BASE)) out[k] = cfgTexto(custom[k], 160) || TEXTOS_BASE[k];
+  return out;
+}
+function rellenar(plantilla, vars) {
+  return plantilla.replace(/\{(nombre|sitio|marca|origen)\}/g, (_, k) => vars[k] || '');
+}
+// Color de la letra sobre el acento (botón): oscura si el acento es claro, blanca si es oscuro.
+function letraSobre(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const luz = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+  return luz > 150 ? TINTA : '#FFFFFF';
+}
 
 function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -114,62 +175,93 @@ function wordmark(px, verde) {
     `<span style="display:inline-block;width:${ancho}px;height:${alto}px;margin-left:${pega}px;vertical-align:-${baja}px;background:${verde};font-size:0;line-height:0;">&nbsp;</span></div>`;
 }
 
+// Logo de un cliente armado con texto ("logoTexto" en SITIOS), para que Gmail lo pase solo a
+// blanco/negro según el modo claro u oscuro (una imagen no se adapta). Formato:
+//   "logoTexto": { "principal": "BELFAST", "secundaria": ["Construction", "Management."] }
+// "principal" va en negrita y grande; "secundaria" (hasta 3 líneas, o un texto con "|" entre
+// líneas) va chica y regular a su derecha, centrada en altura. Devuelve '' si no hay nada válido.
+function logoDeTexto(sitio, fuente) {
+  const c = sitio && sitio.logoTexto && typeof sitio.logoTexto === 'object' ? sitio.logoTexto : null;
+  if (!c) return '';
+  const principal = cfgTexto(c.principal, 40);
+  if (!principal) return '';
+  const crudo = Array.isArray(c.secundaria) ? c.secundaria : typeof c.secundaria === 'string' ? c.secundaria.split('|') : [];
+  const lineas = crudo.slice(0, 3).map(l => cfgTexto(l, 40)).filter(Boolean);
+  const px = 40, chica = 14;
+  const fuenteLogo = FUENTES[cfgTexto(sitio.fuenteLogo, 20)] || "'Arial Black','Helvetica Neue',Helvetica,Arial,sans-serif";
+  const izq = `<td valign="middle" style="font-family:${fuenteLogo};font-size:${px}px;font-weight:bold;letter-spacing:-0.02em;line-height:1;color:${TINTA};white-space:nowrap;">${esc(principal)}</td>`;
+  const der = lineas.length
+    ? `<td valign="middle" style="padding-left:8px;font-family:${fuente};font-size:${chica}px;line-height:${chica}px;color:${TINTA};text-align:left;white-space:nowrap;">${lineas.map(esc).join('<br>')}</td>`
+    : '';
+  return `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto;"><tr>${izq}${der}</tr></table>`;
+}
+
 function armarHtml(d) {
   // Cada sitio puede traer su color de acento (#rrggbb) en SITIOS; por defecto el verde de Deploy.
   const acento = /^#[0-9a-fA-F]{6}$/.test(d.sitio.acento || '') ? d.sitio.acento : '#84E600';
   const nombreSitio = d.sitio.nombre || 'Formulario web';
   const responder = esc(mailto(d.email, 'Re: ' + d.asunto));
+  const F = fuentesDe(d.sitio), ET = etiquetasDe(d.sitio), TX = textosDe(d.sitio);
+  const vars = { nombre: d.nombre, sitio: nombreSitio, marca: d.marca, origen: d.origin };
+  // El botón usa el acento, salvo que el sitio pida otro color ("colorBoton": #rrggbb).
+  const fondoBoton = /^#[0-9a-fA-F]{6}$/.test(d.sitio.colorBoton || '') ? d.sitio.colorBoton : acento;
+  const letraBoton = letraSobre(fondoBoton);
+  // Fondo del mail: crema de Deploy, salvo que el sitio pida otro ("fondo": #rrggbb, por ejemplo #FFFFFF).
+  const fondo = /^#[0-9a-fA-F]{6}$/.test(d.sitio.fondo || "") ? d.sitio.fondo : FONDO;
 
   // Cabecera: el logo del cliente si lo trae en SITIOS ("logo": URL https de un PNG con
   // fondo transparente y trazo OSCURO, porque el fondo es crema); si no, el wordmark
   // /deploy_ cuando el sitio es el de Deploy, o el nombre del sitio en texto.
   const logo = /^https:\/\/[^\s"'<>]+$/.test(d.sitio.logo || '') ? d.sitio.logo : '';
-  const cabecera = logo
-    ? `<img src="${esc(logo)}" alt="${esc(nombreSitio)}" height="40" style="display:inline-block;height:40px;width:auto;max-width:240px;border:0;">`
+  const logoTexto = logoDeTexto(d.sitio, F.cuerpo);
+  const cabecera = logoTexto
+    ? logoTexto
+    : logo
+    ?`<img src="${esc(logo)}" alt="${esc(nombreSitio)}" height="40" style="display:inline-block;height:40px;width:auto;max-width:240px;border:0;">`
     : /^deploy/i.test(nombreSitio)
       ? wordmark(44, acento)
-      : `<div style="font-family:${SANS};font-size:24px;font-weight:bold;color:${TINTA};">${esc(nombreSitio)}</div>`;
+      : `<div style="font-family:${F.titulos};font-size:24px;font-weight:bold;color:${TINTA};">${esc(nombreSitio)}</div>`;
 
   const fila = (etiqueta, valor) =>
     `<tr><td style="padding:14px 0;border-top:1px solid ${LINEA};">` +
-    `<div style="font-family:${MONO};font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${GRIS};margin-bottom:5px;">${etiqueta}</div>` +
-    `<div style="font-family:${SANS};font-size:16px;line-height:1.4;color:${TINTA};">${valor}</div></td></tr>`;
+    `<div style="font-family:${F.etiquetas};font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${GRIS};margin-bottom:5px;">${esc(etiqueta)}</div>` +
+    `<div style="font-family:${F.cuerpo};font-size:16px;line-height:1.4;color:${TINTA};">${valor}</div></td></tr>`;
 
-  const filas = [fila('Email', `<a href="${responder}" style="color:${TINTA};text-decoration:underline;">${esc(d.email)}</a>`)];
-  if (d.telefono) filas.push(fila('Teléfono', esc(d.telefono)));
-  if (d.ubicacion) filas.push(fila('Ubicación', esc(d.ubicacion)));
-  if (d.marca) filas.push(fila('Proyecto / marca', esc(d.marca)));
+  const filas = [fila(ET.email, `<a href="${responder}" style="color:${TINTA};text-decoration:underline;">${esc(d.email)}</a>`)];
+  if (d.telefono) filas.push(fila(ET.telefono, esc(d.telefono)));
+  if (d.ubicacion) filas.push(fila(ET.ubicacion, esc(d.ubicacion)));
+  if (d.marca) filas.push(fila(ET.marca, esc(d.marca)));
   if (d.servicios.length) {
-    filas.push(fila('Servicios', d.servicios.map(s =>
-      `<span style="display:inline-block;border:1px solid ${TINTA};padding:4px 10px;margin:0 6px 6px 0;font-family:${MONO};font-size:12px;color:${TINTA};">${esc(s)}</span>`
+    filas.push(fila(ET.servicios, d.servicios.map(s =>
+      `<span style="display:inline-block;border:1px solid ${TINTA};padding:4px 10px;margin:0 6px 6px 0;font-family:${F.etiquetas};font-size:12px;color:${TINTA};">${esc(s)}</span>`
     ).join('')));
   }
 
   const mensaje = esc(d.mensaje).replace(/\n/g, '<br>');
-  const preheader = `${d.nombre} escribió desde ${nombreSitio}: ${d.mensaje.replace(/\s+/g, ' ').slice(0, 90)}`;
+  const preheader = `${rellenar(TX.preheader, vars)}: ${d.mensaje.replace(/\s+/g, ' ').slice(0, 90)}`;
 
   return `<!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>${esc(d.asunto)}</title></head>
-<body style="margin:0;padding:0;background:${FONDO};">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${FONDO};">${esc(preheader)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${FONDO}" style="background:${FONDO};"><tr>
-<td align="center" bgcolor="${FONDO}" style="padding:24px 16px;background:${FONDO};font-family:${SANS};">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${FONDO}" style="max-width:560px;background:${FONDO};">
-<tr><td bgcolor="${FONDO}" style="padding:34px 32px;background:${FONDO};text-align:center;border-bottom:1px solid ${LINEA};">
+<body style="margin:0;padding:0;background:${fondo};">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${fondo};">${esc(preheader)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${fondo}" style="background:${fondo};"><tr>
+<td align="center" bgcolor="${fondo}" style="padding:24px 16px;background:${fondo};font-family:${F.cuerpo};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${fondo}" style="max-width:560px;background:${fondo};">
+<tr><td bgcolor="${fondo}" style="padding:34px 32px;background:${fondo};text-align:center;border-bottom:1px solid ${LINEA};">
 ${cabecera}
 </td></tr>
-<tr><td bgcolor="${FONDO}" style="padding:32px;background:${FONDO};">
-<p style="font-family:${SANS};font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${TINTA};font-weight:bold;margin:0 0 12px;"><span style="display:inline-block;width:8px;height:8px;background:${acento};margin-right:8px;"></span>Nueva consulta</p>
-<h1 style="font-family:${SANS};font-size:28px;line-height:1.15;letter-spacing:-0.02em;margin:0 0 6px;color:${TINTA};">${esc(d.nombre)}</h1>
-<p style="font-family:${SANS};font-size:14px;line-height:1.5;color:${GRIS};margin:0 0 22px;">Escribió desde ${esc(nombreSitio)}</p>
+<tr><td bgcolor="${fondo}" style="padding:32px;background:${fondo};">
+<p style="font-family:${F.cuerpo};font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${TINTA};font-weight:bold;margin:0 0 12px;"><span style="display:inline-block;width:8px;height:8px;background:${acento};margin-right:8px;"></span>${esc(TX.titulo)}</p>
+<h1 style="font-family:${F.titulos};font-size:28px;line-height:1.15;letter-spacing:-0.02em;margin:0 0 6px;color:${TINTA};">${esc(d.nombre)}</h1>
+<p style="font-family:${F.cuerpo};font-size:14px;line-height:1.5;color:${GRIS};margin:0 0 22px;">${esc(rellenar(TX.subtitulo, vars))}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${filas.join('')}</table>
-<p style="font-family:${MONO};font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${GRIS};margin:22px 0 8px;padding-top:14px;border-top:1px solid ${LINEA};">Mensaje</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border-left:4px solid ${acento};padding:16px 18px;font-family:${SANS};font-size:16px;line-height:1.6;color:${TINTA};">${mensaje}</td></tr></table>
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:26px;"><tr><td bgcolor="${acento}" style="background:${acento};border-radius:4px;"><a href="${responder}" style="display:inline-block;padding:14px 26px;font-family:${SANS};font-size:15px;font-weight:bold;color:${TINTA};text-decoration:none;">Responder a ${esc(d.nombre)}</a></td></tr></table>
+<p style="font-family:${F.etiquetas};font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${GRIS};margin:22px 0 8px;padding-top:14px;border-top:1px solid ${LINEA};">${esc(ET.mensaje)}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border-left:4px solid ${acento};padding:16px 18px;font-family:${F.cuerpo};font-size:16px;line-height:1.6;color:${TINTA};">${mensaje}</td></tr></table>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:26px;"><tr><td bgcolor="${fondoBoton}" style="background:${fondoBoton};border-radius:4px;"><a href="${responder}" style="display:inline-block;padding:14px 26px;font-family:${F.cuerpo};font-size:15px;font-weight:bold;color:${letraBoton};text-decoration:none;">${esc(rellenar(TX.boton, vars))}</a></td></tr></table>
 </td></tr>
-<tr><td bgcolor="${FONDO}" style="padding:22px 32px;background:${FONDO};text-align:center;border-top:1px solid ${LINEA};">
-<p style="font-family:${MONO};font-size:12px;letter-spacing:.5px;color:${GRIS};margin:0;">Enviado desde ${esc(d.origin)}</p>
-<p style="font-family:${MONO};font-size:12px;letter-spacing:.5px;color:${GRIS};margin:6px 0 16px;">Podés contestar este mail: le llega a quien escribió.</p>
+<tr><td bgcolor="${fondo}" style="padding:22px 32px;background:${fondo};text-align:center;border-top:1px solid ${LINEA};">
+<p style="font-family:${F.etiquetas};font-size:12px;letter-spacing:.5px;color:${GRIS};margin:0;">${esc(rellenar(TX.enviado, vars))}</p>
+<p style="font-family:${F.etiquetas};font-size:12px;letter-spacing:.5px;color:${GRIS};margin:6px 0 16px;">${esc(rellenar(TX.pie, vars))}</p>
 ${wordmark(26, '#84E600')}
 </td></tr>
 </table>
@@ -235,14 +327,17 @@ export default {
     }
 
     // Versión de texto plano (la que ven los clientes de mail sin HTML y los filtros de spam).
-    const lineas = [`Nombre: ${nombre}`, `Email: ${email}`];
-    if (telefono) lineas.push(`Teléfono: ${telefono}`);
-    if (ubicacion) lineas.push(`Ubicación: ${ubicacion}`);
-    if (marca) lineas.push(`Proyecto / marca: ${marca}`);
-    if (servicios.length) lineas.push(`Servicios: ${servicios.join(', ')}`);
-    lineas.push('', 'Mensaje:', mensaje, '', `- Enviado desde ${origin}`);
+    const ET = etiquetasDe(sitio), TX = textosDe(sitio);
+    const vars = { nombre, sitio: sitio.nombre || 'Formulario web', marca, origen: origin };
+    const lineas = [`${ET.nombre}: ${nombre}`, `${ET.email}: ${email}`];
+    if (telefono) lineas.push(`${ET.telefono}: ${telefono}`);
+    if (ubicacion) lineas.push(`${ET.ubicacion}: ${ubicacion}`);
+    if (marca) lineas.push(`${ET.marca}: ${marca}`);
+    if (servicios.length) lineas.push(`${ET.servicios}: ${servicios.join(', ')}`);
+    lineas.push('', `${ET.mensaje}:`, mensaje, '', `- ${rellenar(TX.enviado, vars)}`);
 
-    const asunto = `Nueva consulta de ${nombre}${marca ? ' - ' + marca : ''}`.slice(0, 200);
+    // Si la plantilla del asunto no usa {marca} y la persona dejó una, se suma al final.
+    const asunto = (rellenar(TX.asunto, vars) + (marca && !TX.asunto.includes('{marca}') ? ' - ' + marca : '')).slice(0, 200);
 
     if (!env.EMAIL || typeof env.EMAIL.send !== 'function') {
       console.error('Falta el binding EMAIL (Settings → Bindings → Send Email)');
