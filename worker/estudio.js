@@ -25,6 +25,9 @@
      POST /media/<id>/commit { chunks,size,type,name }
      GET  /feed                                  → feed de Instagram (cache)
      POST /sync                                  → fuerza traer el feed
+     GET  /notes                                 → las notas (papelitos)
+     POST /note        { note }                  → crea o edita una nota
+     DELETE /note/<id>                           → la borra
      GET  /stats                                 → métricas guardadas (cuenta, publicaciones, seguidores por día)
      POST /stats/refresh                         → pide actualizar las métricas ya
      GET  /followers                             → lista de cortes de seguidores subidos
@@ -484,6 +487,31 @@ async function saveFollowers(env, body) {
   return { id, at, followers: followers.length, following: following.length };
 }
 
+/* ───────────── notas (papelitos para dejarnos mensajes) ───────────── */
+
+const NOTE_COLORS = ['yellow', 'green', 'cream', 'black'];
+async function saveNote(env, input) {
+  const id = String(input.id || '');
+  if (!ID_RE.test(id)) throw new Error('id inválido');
+  const text = String(input.text || '').trim().slice(0, 1000);
+  if (!text) throw new Error('La nota está vacía');
+  const notes = await kvJson(env, 'notes', []);
+  const i = notes.findIndex(n => n.id === id);
+  const note = {
+    id, text,
+    color: NOTE_COLORS.includes(input.color) ? input.color : 'yellow',
+    author: ['Nacho', 'Maru'].includes(input.author) ? input.author : '',
+    date: /^\d{4}-\d{2}-\d{2}$/.test(input.date || '') ? input.date : '',
+    postId: ID_RE.test(input.postId || '') ? input.postId : '',
+    done: !!input.done,
+    createdAt: i >= 0 ? notes[i].createdAt : Date.now(),
+    updatedAt: Date.now(),
+  };
+  if (i >= 0) notes[i] = note; else notes.unshift(note);
+  await kvPut(env, 'notes', notes.slice(0, 300));
+  return note;
+}
+
 /* ───────────── el motor: publica lo que llegó a su hora ───────────── */
 
 async function advance(env, post) {
@@ -661,6 +689,13 @@ export default {
       if (parts[0] === 'media' && parts[1] && parts[2] != null && request.method === 'PUT') {
         const ok = await putChunk(env, parts[1], parseInt(parts[2], 10), request);
         return json(ok ? { ok: true } : { error: 'Pedazo inválido o demasiado grande' }, ok ? 200 : 400, headers);
+      }
+
+      if (path === '/notes' && request.method === 'GET') return json({ notes: await kvJson(env, 'notes', []) }, 200, headers);
+      if (path === '/note' && request.method === 'POST') return json({ ok: true, note: await saveNote(env, (await request.json()).note || {}) }, 200, headers);
+      if (parts[0] === 'note' && parts[1] && request.method === 'DELETE') {
+        await kvPut(env, 'notes', (await kvJson(env, 'notes', [])).filter(n => n.id !== parts[1]));
+        return json({ ok: true }, 200, headers);
       }
 
       if (path === '/stats' && request.method === 'GET') return json(await getStats(env), 200, headers);

@@ -692,8 +692,7 @@
     $('edTitle').textContent = p ? (e._locked ? 'Publicación' : 'Editar publicación') : 'Nueva publicación';
     $('edPlatform').value = e.platform; fillKinds(e.platform, e.kind); toggleCaption();
     $('edName').value = e.title; $('edCaption').value = e.caption;
-    $('edDate').value = dateInput || toInput(e.scheduledAt); $('edNotes').value = e.notes || '';
-    $('edCount').textContent = `(${e.caption.length}/2200)`;
+    $('edDate').value = dateInput || toInput(e.scheduledAt);    $('edCount').textContent = `(${e.caption.length}/2200)`;
     [...$('editor').querySelectorAll('input,select,textarea')].forEach(el => { if(el.type !== 'file') el.disabled = e._locked; });
     $('edDelete').hidden = !p || e.status === 'publishing';
     ['edDraft', 'edNow', 'edSchedule'].forEach(i => { $(i).hidden = e._locked; });
@@ -858,7 +857,7 @@
   function collect(status){
     const e = state.editing;
     e.platform = $('edPlatform').value; e.kind = $('edKind').value; e.title = $('edName').value.trim();
-    e.caption = e.kind === 'story' ? '' : $('edCaption').value; e.notes = $('edNotes').value;
+    e.caption = e.kind === 'story' ? '' : $('edCaption').value;
     const d = $('edDate').value; e.scheduledAt = d ? new Date(d).toISOString() : null;
     e.status = status;
     return Object.assign(clientPost(e), { media: e.media.map(m => ({ id: m.id, type: m.type, name: m.name })), thumb: e.thumb || '' });
