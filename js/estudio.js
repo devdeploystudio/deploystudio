@@ -512,7 +512,7 @@
       <div class="es-pv__dots" id="pvDots"></div>
       <div class="es-pv__text">
         ${p && p.title ? `<p class="es-pv__name mono">${esc(p.title)}</p>` : ''}
-        <p class="es-pv__caption">${caption ? '<b>' + esc(userName()) + '</b> ' + esc(caption) : '<span class="es-pv__none mono">Sin texto todavía</span>'}</p>
+        ${kind === 'story' ? '' : `<p class="es-pv__caption">${caption ? '<b>' + esc(userName()) + '</b> ' + esc(caption) : '<span class="es-pv__none mono">Sin texto todavía</span>'}</p>`}
         ${when ? `<p class="es-pv__when mono">${status === 'published' ? 'Publicada' : 'Sale'} el ${esc(when)}</p>` : '<p class="es-pv__when mono">Sin fecha</p>'}
         ${miss ? `<p class="es-miss mono">${esc(miss)}</p>` : ''}
         ${p && p.error ? `<p class="es-err mono">${esc(p.error)}</p>` : ''}
@@ -548,6 +548,13 @@
       status: p.status, thumb: p.thumb, media: p.media, notes: p.notes };
   }
 
+  // Las historias no llevan texto: se oculta el campo
+  function toggleCaption(){
+    const story = $('edKind').value === 'story';
+    $('edFieldCaption').hidden = story;
+    if(story) $('edCaption').value = '';
+  }
+
   function fillKinds(platform, value){
     $('edKind').innerHTML = KINDS[platform].map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
     if(value && KINDS[platform].some(k => k[0] === value)) $('edKind').value = value;
@@ -559,7 +566,7 @@
     const e = state.editing;
     e._locked = e.status === 'publishing' || e.status === 'published';
     $('edTitle').textContent = p ? (e._locked ? 'Publicación' : 'Editar publicación') : 'Nueva publicación';
-    $('edPlatform').value = e.platform; fillKinds(e.platform, e.kind);
+    $('edPlatform').value = e.platform; fillKinds(e.platform, e.kind); toggleCaption();
     $('edName').value = e.title; $('edCaption').value = e.caption;
     $('edDate').value = dateInput || toInput(e.scheduledAt); $('edNotes').value = e.notes || '';
     $('edCount').textContent = `(${e.caption.length}/2200)`;
@@ -607,10 +614,39 @@
     box.innerHTML = (state.busy ? '<p>Subiendo archivo…</p>' : '') +
       (m.req.length ? `<p><b>Para programarla falta:</b></p><ul>${li(m.req, 'req')}</ul>` : '<p><b>✓ Tiene todo para programarse.</b></p>') +
       (m.rec.length ? `<p class="es-missing__rec">Conviene completar:</p><ul>${li(m.rec, 'rec')}</ul>` : '');
+    // El cartel rojo de "Falta: ..." de abajo también se actualiza (o se va) cuando se completa el dato
+    const st = $('edStatus');
+    if(!st.hidden && st.classList.contains('is-error') && st.textContent.indexOf('Falta') === 0){
+      if(m.req.length) st.textContent = 'Falta: ' + m.req.map(x => x.msg.charAt(0).toLowerCase() + x.msg.slice(1)).join(' · ');
+      else setStatus('');
+    }
     box.querySelectorAll('li').forEach(li => li.addEventListener('click', () => {
       const el = f[li.dataset.k]; el.scrollIntoView({ block: 'center', behavior: 'smooth' });
       const inp = el.querySelector('input:not([type=file]),textarea'); if(inp) inp.focus();
     }));
+  }
+
+  // Encuadre de una foto: se parte del original (si se subió en esta sesión) o se baja del Worker
+  async function frameFile(i){
+    const e = state.editing; const m = e && e.media[i]; if(!m || !window.EstudioFrame) return;
+    let src = m.orig;
+    if(!src){
+      try{ src = await (await fetch(`${WORKER_URL}/m/${m.id}`)).blob(); if(!src.size) throw new Error('vacío'); m.orig = src; }
+      catch{ setStatus('No pude abrir el original de esta foto. Volvé a subirla para encuadrarla.', true); return; }
+    }
+    window.EstudioFrame.open({
+      blob: src, kind: $('edKind').value,
+      onError: err => setStatus(err.message, true),
+      async onApply(blob, info){
+        state.busy++; m.progress = 0; renderFiles();
+        try{
+          await api.upload(m.id, blob, p => { m.progress = p; renderFiles(); }, m.name);
+          m.progress = 1; m.w = info.w; m.h = info.h;
+          m.thumb = await thumbOf(blob, 'image');
+        }catch(err){ setStatus('No se pudo subir la foto encuadrada: ' + err.message, true); m.progress = 1; }
+        finally{ state.busy--; refreshThumb(); renderFiles(); }
+      },
+    });
   }
 
   function renderFiles(){
@@ -619,11 +655,13 @@
       <span class="es-file__n mono">${i + 1}</span>
       <span class="es-file__name">${esc(m.name || m.type)}</span>
       <span class="es-file__t mono">${m.type === 'video' ? 'video' : 'foto'}${m.progress != null && m.progress < 1 ? ' · subiendo ' + Math.round(m.progress * 100) + '%' : ''}</span>
-      ${e._locked ? '' : `<button type="button" class="es-link mono" data-up="${i}" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="es-link mono" data-rm="${i}">✕</button>`}
+      ${e._locked ? '' : `${m.type === 'image' && (m.orig || !DEMO) ? `<button type="button" class="es-link mono" data-frame="${i}" ${m.progress != null && m.progress < 1 ? 'disabled' : ''}>Encuadrar</button>` : ''}<button type="button" class="es-link mono" data-up="${i}" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="es-link mono" data-rm="${i}">✕</button>`}
+      ${!e._locked && m.type === 'image' && $('edKind').value === 'story' && m.w && Math.abs(m.w / m.h - 9 / 16) > 0.02 ? '<span class="es-file__hint mono">No es 9:16: usá “Encuadrar” para acomodarla a la historia.</span>' : ''}
     </div>`).join('');
     $('edDrop').hidden = e._locked;
     $('edFiles').querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { e.media.splice(+b.dataset.rm, 1); refreshThumb(); renderFiles(); }));
     updateMissing();
+    $('edFiles').querySelectorAll('[data-frame]').forEach(b => b.addEventListener('click', () => frameFile(+b.dataset.frame)));
     $('edFiles').querySelectorAll('[data-up]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.up; [e.media[i-1], e.media[i]] = [e.media[i], e.media[i-1]]; refreshThumb(); renderFiles(); }));
   }
 
@@ -677,7 +715,10 @@
       if(f.size > 400 * 1024 * 1024){ setStatus(`${f.name} pesa más de 400 MB.`, true); continue; }
       let blob = f, nameOut = f.name;
       if(!isVideo && f.type !== 'image/jpeg' && e.platform === 'instagram'){ try{ const j = await toJpeg(f, f.name); blob = j.blob; nameOut = j.name; }catch{ setStatus('No pude convertir ' + f.name, true); continue; } }
-      const m = { id: uid(), type: isVideo ? 'video' : 'image', name: nameOut, progress: 0, thumb: await thumbOf(blob, isVideo ? 'video' : 'image') };
+      let dims = {};
+      if(!isVideo){ try{ const im = await loadImage(blob); dims = { w: im.naturalWidth, h: im.naturalHeight }; }catch{} }
+      const m = { id: uid(), type: isVideo ? 'video' : 'image', name: nameOut, progress: 0, thumb: await thumbOf(blob, isVideo ? 'video' : 'image'),
+        orig: isVideo ? null : f, w: dims.w, h: dims.h };
       e.media.push(m); refreshThumb(); renderFiles();
       state.busy++;
       try{
@@ -692,7 +733,7 @@
   function collect(status){
     const e = state.editing;
     e.platform = $('edPlatform').value; e.kind = $('edKind').value; e.title = $('edName').value.trim();
-    e.caption = $('edCaption').value; e.notes = $('edNotes').value;
+    e.caption = e.kind === 'story' ? '' : $('edCaption').value; e.notes = $('edNotes').value;
     const d = $('edDate').value; e.scheduledAt = d ? new Date(d).toISOString() : null;
     e.status = status;
     return Object.assign(clientPost(e), { media: e.media.map(m => ({ id: m.id, type: m.type, name: m.name })), thumb: e.thumb || '' });
@@ -751,19 +792,20 @@
     $('pvEdit').addEventListener('click', () => { const id = pv.post && pv.post.id; closePreview(); if(id) openEditor(id); });
     document.querySelectorAll('[data-close]').forEach(el => el.addEventListener('click', closeEditor));
     document.addEventListener('keydown', e => {
-      if(e.key === 'Escape'){ if(!$('modal').hidden) closeEditor(); else if(!$('preview').hidden) closePreview(); }
+      if(e.key === 'Escape'){ if(!$('frame').hidden) return; if(!$('modal').hidden) closeEditor(); else if(!$('preview').hidden) closePreview(); }
       if(!$('preview').hidden && pv.slides.length > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')){ pv.i = (pv.i + (e.key === 'ArrowRight' ? 1 : -1) + pv.slides.length) % pv.slides.length; paintSlide(); }
     });
     $('edPlatform').addEventListener('change', () => {
       const e = state.editing; if(!e) return;
-      fillKinds($('edPlatform').value);
+      fillKinds($('edPlatform').value); toggleCaption();
       e.platform = $('edPlatform').value;
       updateMissing();
       $('edFileHint').textContent = e.platform === 'tiktok' ? 'TikTok: solo video vertical 9:16.' : 'Las fotos se pasan a JPG solas (Instagram no acepta PNG).';
     });
-    ['edName', 'edDate', 'edKind'].forEach(i => $(i).addEventListener('input', updateMissing));
+    ['edName', 'edDate', 'edKind'].forEach(i => { $(i).addEventListener('input', updateMissing); $(i).addEventListener('change', updateMissing); });
     $('edKind').addEventListener('change', updateMissing);
     $('edCaption').addEventListener('input', updateMissing);
+    $('edKind').addEventListener('change', () => { toggleCaption(); if(state.editing) renderFiles(); });
     $('edCaption').addEventListener('input', () => { $('edCount').textContent = `(${$('edCaption').value.length}/2200)`; });
     $('edInput').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
     ['dragover', 'dragenter'].forEach(ev => $('edDrop').addEventListener(ev, e => { e.preventDefault(); $('edDrop').classList.add('is-over'); }));

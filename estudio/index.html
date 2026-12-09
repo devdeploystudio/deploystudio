@@ -114,6 +114,39 @@
   </main>
 </div>
 
+<!-- Encuadre de foto -->
+<div class="es-modal es-modal--center es-modal--top" id="frame" hidden>
+  <div class="es-modal__back" data-frclose></div>
+  <div class="es-fr" role="dialog" aria-label="Encuadrar foto">
+    <header class="es-pv__head">
+      <span class="es-pv__label mono">Encuadrar foto</span>
+      <span class="es-spacer"></span>
+      <button type="button" class="es-link mono" data-frclose>cancelar ✕</button>
+    </header>
+    <div class="es-fr__body">
+      <div class="es-fr__stage"><canvas id="frCanvas" aria-label="Vista del encuadre"></canvas></div>
+      <div class="es-fr__ctrl">
+        <label class="es-field"><span class="mono">Formato</span><select id="frFormat" class="es-input mono"></select></label>
+        <div class="es-field"><span class="mono">Ajuste</span>
+          <div class="es-seg mono">
+            <button type="button" data-frmode="fill" class="is-on">Llenar</button>
+            <button type="button" data-frmode="fit">Entera</button>
+          </div>
+        </div>
+        <label class="es-field"><span class="mono">Zoom</span><input type="range" id="frZoom" min="0.4" max="3" step="0.01" value="1" /></label>
+        <div class="es-field"><span class="mono">Fondo (si sobra espacio)</span><div class="es-sws" id="frBgs"></div></div>
+        <p class="es-fr__tip mono">Arrastrá la foto para moverla. Con la ruedita del mouse hacés zoom.</p>
+        <p class="es-fr__tip mono" id="frInfo"></p>
+      </div>
+    </div>
+    <footer class="es-modal__foot">
+      <button type="button" class="es-link mono" id="frReset">Volver a empezar</button>
+      <span class="es-spacer"></span>
+      <button type="button" class="btn btn--lime" id="frApply">Usar este encuadre</button>
+    </footer>
+  </div>
+</div>
+
 <!-- Vista previa -->
 <div class="es-modal es-modal--center" id="preview" hidden>
   <div class="es-modal__back" data-pclose></div>
@@ -192,6 +225,7 @@
 
 <script src="../js/estudio.js"></script>
 <script src="../js/estudio-stats.js"></script>
+<script src="../js/estudio-frame.js"></script>
 <script>
   (function(){
     var cursors = document.querySelectorAll('[data-cursor]');

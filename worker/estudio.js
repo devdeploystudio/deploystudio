@@ -43,6 +43,7 @@
                    IG_TOKEN           token largo de Instagram (primera vez)
                    TIKTOK_CLIENT_SECRET   (solo si se usa TikTok)
      Variables     IG_USER_ID         id numérico de la cuenta de Instagram
+                   IG_API_BASE        solo si el token es de login de Facebook / unificado: https://graph.facebook.com
                    WORKER_URL         https://estudio.<tu-subdominio>.workers.dev
                    TIKTOK_CLIENT_KEY  (solo si se usa TikTok)
                    TIKTOK_AUDITED     "true" cuando TikTok apruebe la app
@@ -53,8 +54,15 @@
 
 const PRODUCTION_ORIGIN = 'https://deploystudio.com.ar';
 const LOCALHOST_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
+// El sitio con o sin "www" (y cualquier subdominio propio)
+const SITE_ORIGIN = /^https:\/\/([a-z0-9-]+\.)*deploystudio\.com\.ar$/i;
 
-const IG_API = 'https://graph.instagram.com/v23.0';
+// Dos tipos de token de Instagram:
+//  - Con login de Instagram (token de 60 días): IG_API_BASE no se define (usa graph.instagram.com).
+//  - Con login de Facebook / "inicio de sesión unificado" (token de usuario del sistema, no vence):
+//    IG_API_BASE = https://graph.facebook.com
+const igApi = (env) => (env.IG_API_BASE || 'https://graph.instagram.com').replace(/\/+$/, '') + '/v23.0';
+const igNoExpiry = (env) => /facebook\.com/i.test(env.IG_API_BASE || '');
 const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30;
 const FEED_SYNC_EVERY_MS = 20 * 60 * 1000;
 const IG_REFRESH_WHEN_LEFT_MS = 20 * 24 * 3600 * 1000;
@@ -64,7 +72,7 @@ const ID_RE = /^[a-zA-Z0-9-]{8,64}$/;
 
 function corsHeaders(request) {
   const origin = request.headers.get('Origin') || '';
-  const ok = origin === PRODUCTION_ORIGIN || LOCALHOST_ORIGIN.test(origin);
+  const ok = origin === PRODUCTION_ORIGIN || SITE_ORIGIN.test(origin) || LOCALHOST_ORIGIN.test(origin);
   return {
     'Access-Control-Allow-Origin': ok ? origin : PRODUCTION_ORIGIN,
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
@@ -207,6 +215,7 @@ async function serveMedia(env, id, method) {
     'Content-Type': meta.type || 'application/octet-stream',
     'Content-Length': String(meta.size),
     'Cache-Control': 'no-store',
+    'Access-Control-Allow-Origin': '*', // para poder reencuadrar una foto ya subida desde la página
     'X-Robots-Tag': 'noindex',
   };
   if (method === 'HEAD') return new Response(null, { headers });
@@ -245,8 +254,10 @@ const mediaUrl = (env, id) => `${env.WORKER_URL}/m/${id}`;
 
 async function igToken(env) {
   let t = await kvJson(env, 'ig:token', null);
-  if (!t && env.IG_TOKEN) {
-    t = { token: env.IG_TOKEN, expiresAt: Date.now() + 55 * 24 * 3600 * 1000, since: Date.now() };
+  // Si se cambia el secret IG_TOKEN por uno nuevo, se descarta el guardado y se usa el nuevo.
+  const boot = env.IG_TOKEN ? env.IG_TOKEN.slice(-10) : null;
+  if (env.IG_TOKEN && (!t || (t.boot && t.boot !== boot))) {
+    t = { token: env.IG_TOKEN, boot, expiresAt: igNoExpiry(env) ? null : Date.now() + 55 * 24 * 3600 * 1000, since: Date.now() };
     await kvPut(env, 'ig:token', t);
   }
   return t;
@@ -254,13 +265,13 @@ async function igToken(env) {
 
 async function igRefreshIfNeeded(env) {
   const t = await igToken(env);
-  if (!t) return;
+  if (!t || igNoExpiry(env) || !t.expiresAt) return; // el token del usuario del sistema no vence
   if (t.expiresAt - Date.now() > IG_REFRESH_WHEN_LEFT_MS) return;
   if (Date.now() - (t.since || 0) < 25 * 3600 * 1000) return; // el token tiene que tener +24 h
   const r = await fetch(`https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(t.token)}`);
   const d = await r.json().catch(() => ({}));
   if (d.access_token) {
-    await kvPut(env, 'ig:token', { token: d.access_token, expiresAt: Date.now() + (d.expires_in || 5184000) * 1000, since: Date.now() });
+    await kvPut(env, 'ig:token', { token: d.access_token, boot: t.boot, expiresAt: Date.now() + (d.expires_in || 5184000) * 1000, since: Date.now() });
     await log(env, 'Token de Instagram renovado');
   } else {
     await log(env, 'No se pudo renovar el token de Instagram: ' + JSON.stringify(d).slice(0, 200));
@@ -270,7 +281,7 @@ async function igRefreshIfNeeded(env) {
 async function igCall(env, path, params, method) {
   const t = await igToken(env);
   if (!t) throw new Error('Instagram no está conectado (falta IG_TOKEN)');
-  const url = new URL(`${IG_API}/${path}`);
+  const url = new URL(`${igApi(env)}/${path}`);
   const body = new URLSearchParams({ ...params, access_token: t.token });
   let res;
   if (method === 'POST') res = await fetch(url, { method: 'POST', body });
@@ -293,7 +304,7 @@ async function igSyncFeed(env) {
     // Perfil (foto, usuario, seguidores). Si falla, el feed igual se guarda.
     let profile = (await kvJson(env, 'ig:feed', {})).profile || null;
     try {
-      const me = await igCall(env, 'me', { fields: 'username,name,profile_picture_url,followers_count,follows_count,media_count' });
+      const me = await igCall(env, env.IG_USER_ID, { fields: 'username,name,profile_picture_url,followers_count,follows_count,media_count' });
       profile = { username: me.username, name: me.name, picture: me.profile_picture_url,
         followers: me.followers_count, following: me.follows_count, media: me.media_count };
     } catch {}
