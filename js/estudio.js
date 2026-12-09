@@ -81,15 +81,21 @@
     save: post => call('POST', '/post', { post }),
     del: id => call('DELETE', '/post/' + id),
     publish: id => call('POST', '/publish/' + id),
-    async upload(id, blob, onProgress){
+    async upload(id, blob, onProgress, fileName){
       const n = Math.max(1, Math.ceil(blob.size / CHUNK));
       for(let i = 0; i < n; i++){
         await call('PUT', `/media/${id}/${i}`, blob.slice(i * CHUNK, (i + 1) * CHUNK), true);
         onProgress && onProgress((i + 1) / n);
       }
-      await call('POST', `/media/${id}/commit`, { chunks: n, size: blob.size, type: blob.type, name: blob.name || '' });
+      await call('POST', `/media/${id}/commit`, { chunks: n, size: blob.size, type: blob.type, name: fileName || '' });
     },
     tiktokUrl: () => call('POST', '/auth/tiktok/url'),
+    stats: () => call('GET', '/stats'),
+    statsRefresh: () => call('POST', '/stats/refresh'),
+    flList: () => call('GET', '/followers'),
+    flGet: id => call('GET', '/followers/' + id),
+    flSave: snap => call('POST', '/followers', snap),
+    flDel: id => call('DELETE', '/followers/' + id),
   };
 
   const demoApi = (function(){
@@ -127,6 +133,27 @@
       },
       upload: async (id, blob, cb) => { cb && cb(1); },
       tiktokUrl: async () => { throw new Error('No disponible en demo'); },
+      async stats(){
+        const daily = [], series = []; let f = 1180;
+        for(let i = 59; i >= 0; i--){
+          const d = new Date(Date.now() - i * 864e5); f += Math.round(Math.sin(i / 3) * 4 + 2);
+          const key = d.toISOString().slice(0, 10);
+          daily.push({ d: key, followers: f, following: 412, media: 40 });
+          if(i < 30) series.push({ d: key, v: Math.max(0, Math.round(Math.sin(i / 2) * 3 + 3)) });
+        }
+        const posts = {}; fakeFeed().forEach((it, i) => { posts['f' + i] = { reach: 900 - i * 70, views: 1500 - i * 110, saved: 20 - i, shares: 12 - i, total_interactions: 120 - i * 9 }; });
+        return { daily, series, posts, account: { days: 30, reach: 8450, views: 14210, profile_views: 612, accounts_engaged: 390, total_interactions: 1075 } };
+      },
+      statsRefresh: async () => ({ ok: true }),
+      async flList(){ const s = JSON.parse(localStorage.getItem('estDemoFl') || '[]'); return { snapshots: s.map(x => ({ id: x.id, at: x.at, followers: x.followers.length, following: x.following.length })) }; },
+      async flGet(id){ return JSON.parse(localStorage.getItem('estDemoFl') || '[]').find(x => x.id === id); },
+      async flSave(snap){
+        const s = JSON.parse(localStorage.getItem('estDemoFl') || '[]');
+        const id = 'fl-' + Date.now(); s.push({ id, at: snap.at, followers: [...new Set(snap.followers.map(x => x.toLowerCase()))].sort(), following: [...new Set(snap.following.map(x => x.toLowerCase()))].sort() });
+        s.sort((a, b) => a.at.localeCompare(b.at)); localStorage.setItem('estDemoFl', JSON.stringify(s));
+        return { ok: true, snapshot: { id } };
+      },
+      async flDel(id){ localStorage.setItem('estDemoFl', JSON.stringify(JSON.parse(localStorage.getItem('estDemoFl') || '[]').filter(x => x.id !== id))); return { ok: true }; },
     };
   })();
 
@@ -196,6 +223,16 @@
     return tiles;
   }
 
+  const FALLBACK_AVATAR = '../img/favicon.png';
+  const profile = () => state.feed.profile || {};
+  const avatarUrl = () => profile().picture || FALLBACK_AVATAR;
+  const userName = () => profile().username || 'deploystudio_';
+  function paintAvatar(img){
+    img.referrerPolicy = 'no-referrer';
+    img.onerror = () => { img.onerror = null; img.src = FALLBACK_AVATAR; };
+    img.src = avatarUrl();
+  }
+
   const ICON = {
     carousel: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4h12a1 1 0 011 1v12h-2V6H7V4zM4 7h11a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1z"/></svg>',
     reel: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
@@ -208,6 +245,8 @@
     $('viewFeed').hidden = state.view !== 'feed';
     $('viewCal').hidden = state.view !== 'cal';
     $('viewList').hidden = state.view !== 'list';
+    $('viewStats').hidden = state.view !== 'stats';
+    $('freeBtn').style.display = state.view === 'feed' ? '' : 'none';
     $('feedOpts').style.display = state.view === 'feed' ? '' : 'none';
     if(state.view === 'feed') renderFeed();
     if(state.view === 'cal') renderCal();
@@ -229,7 +268,9 @@
     const tiles = feedTiles();
     const planned = tiles.filter(t => t.kind === 'plan').length;
     const live = state.feed.items.length;
-    $('profileCounts').textContent = `${live} publicadas · ${planned} por salir`;
+    paintAvatar($('profAvatar')); $('profName').textContent = userName();
+    const pr = profile();
+    $('profileCounts').textContent = (pr.followers != null ? `${pr.followers.toLocaleString('es-AR')} seguidores · ` : '') + `${pr.media != null ? pr.media : live} publicadas · ${planned} por salir`;
     const grid = $('grid');
     grid.innerHTML = tiles.map((t, i) => {
       const p = t.post;
@@ -463,20 +504,21 @@
     const miss = p ? missText(p) : '';
     $('pvBody').innerHTML = `
       <div class="es-pv__meta">
-        <img src="../img/favicon.png" alt="" class="es-pv__av" />
-        <div><b>deploystudio_</b><small class="mono">${platform === 'instagram' ? 'Instagram' : 'TikTok'} · ${KIND_NAME[kind] || ''}</small></div>
+        <img alt="" class="es-pv__av" id="pvAvatar" />
+        <div><b>${esc(userName())}</b><small class="mono">${platform === 'instagram' ? 'Instagram' : 'TikTok'} · ${KIND_NAME[kind] || ''}</small></div>
         <span class="es-badge es-badge--${status} mono">${STATUS_NAME[status]}</span>
       </div>
       <div class="es-pv__stage es-pv__stage--${kind === 'reel' || kind === 'story' || kind === 'video' ? 'tall' : 'post'}" id="pvStage"></div>
       <div class="es-pv__dots" id="pvDots"></div>
       <div class="es-pv__text">
         ${p && p.title ? `<p class="es-pv__name mono">${esc(p.title)}</p>` : ''}
-        <p class="es-pv__caption">${caption ? '<b>deploystudio_</b> ' + esc(caption) : '<span class="es-pv__none mono">Sin texto todavía</span>'}</p>
+        <p class="es-pv__caption">${caption ? '<b>' + esc(userName()) + '</b> ' + esc(caption) : '<span class="es-pv__none mono">Sin texto todavía</span>'}</p>
         ${when ? `<p class="es-pv__when mono">${status === 'published' ? 'Publicada' : 'Sale'} el ${esc(when)}</p>` : '<p class="es-pv__when mono">Sin fecha</p>'}
         ${miss ? `<p class="es-miss mono">${esc(miss)}</p>` : ''}
         ${p && p.error ? `<p class="es-err mono">${esc(p.error)}</p>` : ''}
         ${link && link !== '#' ? `<a class="es-pv__link mono" href="${esc(link)}" target="_blank" rel="noopener">Ver en ${platform === 'instagram' ? 'Instagram' : 'TikTok'} ↗</a>` : ''}
       </div>`;
+    paintAvatar($('pvAvatar'));
     $('pvEdit').hidden = !(p && p.status !== 'published' && p.status !== 'publishing');
     paintSlide();
     $('preview').hidden = false; document.body.classList.add('es-noscroll');
@@ -617,8 +659,7 @@
     const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
     const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
     const out = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95));
-    out.name = name.replace(/\.[^.]+$/, '') + '.jpg';
-    return out;
+    return { blob: out, name: name.replace(/\.[^.]+$/, '') + '.jpg' };
   }
 
   async function refreshThumb(){
@@ -634,13 +675,13 @@
       if(!isVideo && !f.type.startsWith('image/')) { setStatus('Solo fotos o videos.', true); continue; }
       if(e.platform === 'tiktok' && !isVideo){ setStatus('TikTok: solo video.', true); continue; }
       if(f.size > 400 * 1024 * 1024){ setStatus(`${f.name} pesa más de 400 MB.`, true); continue; }
-      let blob = f; blob.name = f.name;
-      if(!isVideo && f.type !== 'image/jpeg' && e.platform === 'instagram'){ try{ blob = await toJpeg(f, f.name); }catch{ setStatus('No pude convertir ' + f.name, true); continue; } }
-      const m = { id: uid(), type: isVideo ? 'video' : 'image', name: blob.name || f.name, progress: 0, thumb: await thumbOf(blob, isVideo ? 'video' : 'image') };
+      let blob = f, nameOut = f.name;
+      if(!isVideo && f.type !== 'image/jpeg' && e.platform === 'instagram'){ try{ const j = await toJpeg(f, f.name); blob = j.blob; nameOut = j.name; }catch{ setStatus('No pude convertir ' + f.name, true); continue; } }
+      const m = { id: uid(), type: isVideo ? 'video' : 'image', name: nameOut, progress: 0, thumb: await thumbOf(blob, isVideo ? 'video' : 'image') };
       e.media.push(m); refreshThumb(); renderFiles();
       state.busy++;
       try{
-        await api.upload(m.id, blob, p => { m.progress = p; renderFiles(); });
+        await api.upload(m.id, blob, p => { m.progress = p; renderFiles(); }, nameOut);
         m.progress = 1;
       }catch(err){
         e.media = e.media.filter(x => x !== m); setStatus('Falló la subida de ' + m.name + ': ' + err.message, true);
@@ -693,14 +734,14 @@
     $('userMail').textContent = DEMO ? 'demo' : (localStorage.getItem(EMAIL_KEY) || '');
     $('logout').addEventListener('click', goLogin);
 
-    $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-view]'); if(b){ state.view = b.dataset.view; render(); } });
+    $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-view]'); if(b){ state.view = b.dataset.view; render(); if(state.view === 'stats' && window.EstudioStats) window.EstudioStats.open(); } });
     $('newPost').addEventListener('click', () => openEditor(null));
     $('freeBtn').addEventListener('click', enterFree);
     $('freeSave').addEventListener('click', saveFree);
     $('freeCancel').addEventListener('click', exitFree);
     $('optDrafts').addEventListener('change', e => { state.drafts = e.target.checked; render(); });
     $('optOnlyLive').addEventListener('change', e => { state.onlyLive = e.target.checked; render(); });
-    $('syncBtn').addEventListener('click', async () => { try{ await api.sync(); await refresh(); toast('Feed actualizado'); }catch(e){ toast(e.message, true); } });
+    $('syncBtn').addEventListener('click', async () => { if(state.view === 'stats' && window.EstudioStats){ window.EstudioStats.refresh(); return; } try{ await api.sync(); await refresh(); toast('Feed actualizado'); }catch(e){ toast(e.message, true); } });
 
     $('calPrev').addEventListener('click', () => { state.cal = new Date(state.cal.getFullYear(), state.cal.getMonth() - 1, 1); renderCal(); });
     $('calNext').addEventListener('click', () => { state.cal = new Date(state.cal.getFullYear(), state.cal.getMonth() + 1, 1); renderCal(); });
@@ -746,5 +787,6 @@
     document.addEventListener('visibilitychange', () => { if(!document.hidden && $('modal').hidden) refresh(); });
   }
 
+  window.Estudio = { api, state, esc, toast, MESES, KIND_NAME };
   init();
 })();

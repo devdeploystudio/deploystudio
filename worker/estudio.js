@@ -25,6 +25,12 @@
      POST /media/<id>/commit { chunks,size,type,name }
      GET  /feed                                  → feed de Instagram (cache)
      POST /sync                                  → fuerza traer el feed
+     GET  /stats                                 → métricas guardadas (cuenta, publicaciones, seguidores por día)
+     POST /stats/refresh                         → pide actualizar las métricas ya
+     GET  /followers                             → lista de cortes de seguidores subidos
+     POST /followers   { at, followers, following } → guarda un corte nuevo
+     GET  /followers/<id>                        → un corte completo
+     DELETE /followers/<id>                      → borra un corte
      GET  /status                                → estado de las conexiones
      GET  /m/<id>                  (PÚBLICA)     → el archivo (lo lee Instagram)
      GET  /auth/tiktok/callback    (PÚBLICA)     → vuelta del login de TikTok
@@ -277,14 +283,22 @@ async function igCall(env, path, params, method) {
 async function igSyncFeed(env) {
   try {
     const d = await igCall(env, `${env.IG_USER_ID}/media`, {
-      fields: 'id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp', limit: '60',
+      fields: 'id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count', limit: '60',
     });
     const items = (d.data || []).map(m => ({
       id: m.id, type: m.media_type, product: m.media_product_type,
       thumb: m.thumbnail_url || m.media_url || '', permalink: m.permalink, timestamp: m.timestamp,
-      caption: (m.caption || '').slice(0, 160),
+      caption: (m.caption || '').slice(0, 160), likes: m.like_count, comments: m.comments_count,
     }));
-    await kvPut(env, 'ig:feed', { syncedAt: Date.now(), items });
+    // Perfil (foto, usuario, seguidores). Si falla, el feed igual se guarda.
+    let profile = (await kvJson(env, 'ig:feed', {})).profile || null;
+    try {
+      const me = await igCall(env, 'me', { fields: 'username,name,profile_picture_url,followers_count,follows_count,media_count' });
+      profile = { username: me.username, name: me.name, picture: me.profile_picture_url,
+        followers: me.followers_count, following: me.follows_count, media: me.media_count };
+    } catch {}
+    await kvPut(env, 'ig:feed', { syncedAt: Date.now(), items, profile });
+    try { await statsRecordDaily(env, profile); } catch {}
     return { ok: true, items };
   } catch (e) {
     const prev = await kvJson(env, 'ig:feed', { items: [] });
@@ -373,6 +387,92 @@ async function ttStatus(t, publishId) {
   return d.data || {};
 }
 
+/* ───────────── estadísticas ───────────── */
+
+// Necesitan que el token tenga el permiso instagram_business_manage_insights.
+const STATS_EVERY_MS = 6 * 3600 * 1000;
+const STATS_PER_TICK = 8; // publicaciones por pasada (el plan gratis permite ~50 pedidos externos por ejecución)
+const FL_MAX = 24;
+const artDay = (t) => new Date((t || Date.now()) - 3 * 3600 * 1000).toISOString().slice(0, 10);
+const getStats = (env) => kvJson(env, 'stats', { daily: [], posts: {}, account: null, series: [], accountAt: 0, postsAt: 0, job: null });
+
+// Una foto por día de la cantidad de seguidores (así se arma el gráfico y el saldo del mes)
+async function statsRecordDaily(env, profile) {
+  if (!profile || profile.followers == null) return;
+  const st = await getStats(env);
+  const row = { d: artDay(), followers: profile.followers, following: profile.following ?? null, media: profile.media ?? null };
+  const last = st.daily[st.daily.length - 1];
+  if (last && last.d === row.d) {
+    if (last.followers === row.followers && last.following === row.following && last.media === row.media) return;
+    st.daily[st.daily.length - 1] = row;
+  } else st.daily.push(row);
+  st.daily = st.daily.slice(-800);
+  await kvPut(env, 'stats', st);
+}
+
+async function mediaInsights(env, id) {
+  let err = '';
+  for (const metric of ['reach,views,saved,shares,total_interactions', 'reach,saved,shares,total_interactions', 'reach']) {
+    try {
+      const d = await igCall(env, `${id}/insights`, { metric });
+      const o = { at: Date.now() };
+      (d.data || []).forEach(m => { o[m.name] = m.values && m.values[0] ? m.values[0].value : (m.total_value && m.total_value.value); });
+      return o;
+    } catch (e) { err = e.message; }
+  }
+  return { at: Date.now(), error: err };
+}
+
+async function statsTick(env) {
+  if (!env.IG_USER_ID || !(await igToken(env))) return;
+  const st = await getStats(env), now = Date.now();
+  let dirty = false;
+  if (now - (st.accountAt || 0) > STATS_EVERY_MS) {
+    const until = Math.floor(now / 1000), since = until - 29 * 86400;
+    try {
+      const tv = await igCall(env, `${env.IG_USER_ID}/insights`, { metric: 'reach,views,profile_views,accounts_engaged,total_interactions',
+        period: 'day', metric_type: 'total_value', since: String(since), until: String(until) });
+      const acc = { at: now, days: 30 };
+      (tv.data || []).forEach(m => { acc[m.name] = m.total_value && m.total_value.value; });
+      st.account = acc; delete st.accountError;
+    } catch (e) { st.accountError = e.message; }
+    try {
+      const fc = await igCall(env, `${env.IG_USER_ID}/insights`, { metric: 'follower_count', period: 'day', since: String(since), until: String(until) });
+      st.series = ((fc.data && fc.data[0] && fc.data[0].values) || []).map(v => ({ d: String(v.end_time).slice(0, 10), v: v.value }));
+    } catch {}
+    st.accountAt = now; dirty = true;
+  }
+  if (!st.job && now - (st.postsAt || 0) > STATS_EVERY_MS) {
+    const feed = await kvJson(env, 'ig:feed', { items: [] });
+    st.job = { ids: feed.items.slice(0, 40).map(i => i.id), i: 0 }; dirty = true;
+  }
+  if (st.job) {
+    const batch = st.job.ids.slice(st.job.i, st.job.i + STATS_PER_TICK);
+    for (const id of batch) st.posts[id] = await mediaInsights(env, id);
+    st.job.i += batch.length;
+    if (st.job.i >= st.job.ids.length) { st.job = null; st.postsAt = now; }
+    dirty = true;
+  }
+  if (dirty) await kvPut(env, 'stats', st);
+}
+
+/* Cortes de seguidores: listas de usuarios que se suben desde el archivo de Instagram */
+const cleanList = (a) => [...new Set((Array.isArray(a) ? a : []).map(x => String(x).trim().toLowerCase().replace(/^@/, '')).filter(x => x && x.length < 40))].sort();
+async function saveFollowers(env, body) {
+  const followers = cleanList(body.followers), following = cleanList(body.following);
+  if (!followers.length && !following.length) throw new Error('El archivo no tiene seguidores ni seguidos');
+  if (followers.length > 60000 || following.length > 60000) throw new Error('Demasiados usuarios');
+  const at = Date.parse(body.at) ? new Date(body.at).toISOString().slice(0, 10) : artDay();
+  const id = 'fl-' + Date.now();
+  const index = await kvJson(env, 'fl:index', []);
+  index.push({ id, at, followers: followers.length, following: following.length, savedAt: Date.now() });
+  index.sort((a, b) => a.at.localeCompare(b.at) || a.savedAt - b.savedAt);
+  await kvPut(env, 'fl:' + id, { id, at, followers, following });
+  while (index.length > FL_MAX) { const old = index.shift(); await env.ESTUDIO.delete('fl:' + old.id); }
+  await kvPut(env, 'fl:index', index);
+  return { id, at, followers: followers.length, following: following.length };
+}
+
 /* ───────────── el motor: publica lo que llegó a su hora ───────────── */
 
 async function advance(env, post) {
@@ -453,6 +553,7 @@ export default {
       const feed = await kvJson(env, 'ig:feed', null);
       if (env.IG_USER_ID && (!feed || Date.now() - (feed.syncedAt || 0) > FEED_SYNC_EVERY_MS)) await igSyncFeed(env);
       await igRefreshIfNeeded(env);
+      try { await statsTick(env); } catch (e) { await log(env, 'Estadísticas: ' + e.message); }
     })());
   },
 
@@ -549,6 +650,26 @@ export default {
       if (parts[0] === 'media' && parts[1] && parts[2] != null && request.method === 'PUT') {
         const ok = await putChunk(env, parts[1], parseInt(parts[2], 10), request);
         return json(ok ? { ok: true } : { error: 'Pedazo inválido o demasiado grande' }, ok ? 200 : 400, headers);
+      }
+
+      if (path === '/stats' && request.method === 'GET') return json(await getStats(env), 200, headers);
+      if (path === '/stats/refresh' && request.method === 'POST') {
+        const st = await getStats(env); st.accountAt = 0; st.postsAt = 0; st.job = null;
+        await kvPut(env, 'stats', st); ctx.waitUntil(statsTick(env));
+        return json({ ok: true }, 200, headers);
+      }
+      if (path === '/followers' && request.method === 'GET') return json({ snapshots: await kvJson(env, 'fl:index', []) }, 200, headers);
+      if (path === '/followers' && request.method === 'POST') return json({ ok: true, snapshot: await saveFollowers(env, await request.json()) }, 200, headers);
+      if (parts[0] === 'followers' && parts[1] && ID_RE.test(parts[1])) {
+        if (request.method === 'GET') {
+          const s = await kvJson(env, 'fl:' + parts[1], null);
+          return s ? json(s, 200, headers) : json({ error: 'No existe' }, 404, headers);
+        }
+        if (request.method === 'DELETE') {
+          await env.ESTUDIO.delete('fl:' + parts[1]);
+          await kvPut(env, 'fl:index', (await kvJson(env, 'fl:index', [])).filter(x => x.id !== parts[1]));
+          return json({ ok: true }, 200, headers);
+        }
       }
 
       if (path === '/feed' && request.method === 'GET') return json(await kvJson(env, 'ig:feed', { items: [] }), 200, headers);

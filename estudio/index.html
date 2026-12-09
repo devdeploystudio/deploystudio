@@ -31,6 +31,7 @@
       <button role="tab" data-view="feed" class="is-on">Feed</button>
       <button role="tab" data-view="cal">Calendario</button>
       <button role="tab" data-view="list">Lista</button>
+      <button role="tab" data-view="stats">Estadísticas</button>
     </nav>
 
     <div class="es-header__right">
@@ -64,9 +65,9 @@
           </div>
         </div>
         <div class="es-profile">
-          <img src="../img/favicon.png" alt="" class="es-profile__avatar" />
+          <img src="../img/favicon.png" alt="" class="es-profile__avatar" id="profAvatar" />
           <div>
-            <strong class="es-profile__name">deploystudio_</strong>
+            <strong class="es-profile__name" id="profName">deploystudio_</strong>
             <div class="es-profile__counts mono" id="profileCounts"></div>
           </div>
         </div>
@@ -101,6 +102,10 @@
         <div class="es-cal" id="calGrid"></div>
         <aside class="es-day" id="dayPanel"></aside>
       </div>
+    </section>
+
+    <section id="viewStats" class="es-view" hidden>
+      <div id="statsRoot"></div>
     </section>
 
     <section id="viewList" class="es-view" hidden>
@@ -186,6 +191,7 @@
 </div>
 
 <script src="../js/estudio.js"></script>
+<script src="../js/estudio-stats.js"></script>
 <script>
   (function(){
     var cursors = document.querySelectorAll('[data-cursor]');
