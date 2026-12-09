@@ -50,7 +50,7 @@
   const state = {
     posts: [], feed: { items: [] }, status: null,
     view: 'feed', drafts: false, onlyLive: false,
-    cal: new Date(), selDay: null, free: null, editing: null, busy: 0,
+    cal: new Date(), selDay: null, free: null, notes: [], editing: null, busy: 0,
   };
 
   /* ───────────── API (real o demo) ───────────── */
@@ -96,6 +96,9 @@
     flGet: id => call('GET', '/followers/' + id),
     flSave: snap => call('POST', '/followers', snap),
     flDel: id => call('DELETE', '/followers/' + id),
+    notes: () => call('GET', '/notes'),
+    noteSave: note => call('POST', '/note', { note }),
+    noteDel: id => call('DELETE', '/note/' + id),
   };
 
   const demoApi = (function(){
@@ -153,6 +156,21 @@
         s.sort((a, b) => a.at.localeCompare(b.at)); localStorage.setItem('estDemoFl', JSON.stringify(s));
         return { ok: true, snapshot: { id } };
       },
+      async notes(){
+        const t = n => new Date(Date.now() - n * 36e5).getTime();
+        const stored = localStorage.getItem('estDemoNotes');
+        if(stored) return { notes: JSON.parse(stored) };
+        return { notes: [
+          { id: 'nnnnnnnn-1', text: 'Subir el reel de El botón antes del viernes y pedir el caption a Maru.', color: 'yellow', author: 'Nacho', date: '', postId: '', done: false, createdAt: t(5), updatedAt: t(5) },
+          { id: 'nnnnnnnn-2', text: 'Revisar los colores de la portada: el verde se ve apagado.', color: 'green', author: 'Maru', date: '', postId: '', done: false, createdAt: t(3), updatedAt: t(3) },
+          { id: 'nnnnnnnn-3', text: 'Ya mandé el material a Tino.', color: 'cream', author: 'Nacho', date: '', postId: '', done: true, createdAt: t(30), updatedAt: t(30) },
+        ] };
+      },
+      async noteSave(note){
+        const cur = (await this.notes()).notes.filter(n => n.id !== note.id);
+        localStorage.setItem('estDemoNotes', JSON.stringify([Object.assign({}, note, { updatedAt: Date.now() }), ...cur])); return { ok: true };
+      },
+      async noteDel(id){ localStorage.setItem('estDemoNotes', JSON.stringify((await this.notes()).notes.filter(n => n.id !== id))); return { ok: true }; },
       async flDel(id){ localStorage.setItem('estDemoFl', JSON.stringify(JSON.parse(localStorage.getItem('estDemoFl') || '[]').filter(x => x.id !== id))); return { ok: true }; },
     };
   })();
@@ -177,7 +195,8 @@
 
   async function refresh(){
     try{
-      const [plan, feed, status] = await Promise.all([api.plan(), api.feed(), api.status()]);
+      const [plan, feed, status, nts] = await Promise.all([api.plan(), api.feed(), api.status(), api.notes().catch(() => null)]);
+      if(nts) state.notes = nts.notes || [];
       state.posts = plan.posts || []; state.feed = feed || { items: [] }; state.status = status;
       if(!$('modal').hidden || !$('preview').hidden || state.free) { renderPills(); return; } // no pisar lo que se está editando
       render();
@@ -193,35 +212,41 @@
 
   /* ───────────── composición del feed ───────────── */
 
-  function feedTiles(){
+  // Piezas del feed en su orden real. Cada una lleva una "key" y si se puede mover en el modo libre
+  // (las programadas y las ya publicadas que trae Instagram).
+  function baseTiles(){
     const livePosts = new Set(state.feed.items.map(i => i.id));
     const tiles = [];
     // Lo que viene: arriba a la izquierda va lo último en salir.
     if(!state.onlyLive){
-      let up = state.posts.filter(p => p.platform === 'instagram' && p.kind !== 'story' && (
+      const up = state.posts.filter(p => p.platform === 'instagram' && p.kind !== 'story' && (
         p.status === 'scheduled' || p.status === 'publishing' || p.status === 'failed' ||
         (p.status === 'published' && !livePosts.has(p.igMediaId)) ||
         (state.drafts && (p.status === 'draft' || p.status === 'ready'))));
       up.sort((a, b) => (Date.parse(b.scheduledAt) || Infinity) - (Date.parse(a.scheduledAt) || Infinity));
-      if(state.free){
-        const idx = []; up.forEach((p, i) => { if(state.free.set.has(p.id)) idx.push(i); });
-        const byId = {}; up.forEach(p => { byId[p.id] = p; });
-        const arranged = up.slice();
-        state.free.ids.forEach((id, k) => { if(byId[id] && idx[k] != null) arranged[idx[k]] = byId[id]; });
-        up = arranged;
-      }
-      up.forEach(p => {
-        const k = state.free ? state.free.ids.indexOf(p.id) : -1;
-        tiles.push({ kind: p.status === 'published' ? 'live' : 'plan', post: p, thumb: p.thumb, type: p.kind,
-          slot: k >= 0 ? state.free.slots[k] : null });
-      });
+      up.forEach(p => tiles.push({ key: p.id, kind: p.status === 'published' ? 'live' : 'plan', post: p, thumb: p.thumb, type: p.kind,
+        movable: p.status === 'scheduled' && !!p.scheduledAt }));
     }
     state.feed.items.slice().sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp)).forEach(i => {
-      tiles.push({ kind: 'live', item: i, thumb: i.thumb,
+      tiles.push({ key: 'ig:' + i.id, kind: 'live', item: i, thumb: i.thumb, movable: true,
         type: i.type === 'CAROUSEL_ALBUM' ? 'carousel' : (i.type === 'VIDEO' ? 'reel' : 'image') });
     });
     return tiles;
   }
+
+  function feedTiles(){
+    const tiles = baseTiles();
+    if(!state.free) return tiles;
+    // En el modo libre, las piezas movibles se acomodan según el orden simulado
+    const idx = []; tiles.forEach((t, i) => { if(t.movable) idx.push(i); });
+    const byKey = {}; tiles.forEach(t => { byKey[t.key] = t; });
+    const arranged = tiles.slice();
+    state.free.order.forEach((key, k) => { if(byKey[key] && idx[k] != null) arranged[idx[k]] = byKey[key]; });
+    const plan = freePlan();
+    arranged.forEach(t => { if(t.post && t.movable) t.slot = plan.dates[t.post.id] || null; });
+    return arranged;
+  }
+
 
   const FALLBACK_AVATAR = '../img/favicon.png';
   const profile = () => state.feed.profile || {};
@@ -246,8 +271,11 @@
     $('viewCal').hidden = state.view !== 'cal';
     $('viewList').hidden = state.view !== 'list';
     $('viewStats').hidden = state.view !== 'stats';
+    $('viewNotes').hidden = state.view !== 'notes';
+    if(state.view === 'notes' && window.EstudioNotes) window.EstudioNotes.render();
     $('freeBtn').style.display = state.view === 'feed' ? '' : 'none';
     $('feedOpts').style.display = state.view === 'feed' ? '' : 'none';
+    $('guide').style.display = state.view === 'feed' ? '' : 'none';
     if(state.view === 'feed') renderFeed();
     if(state.view === 'cal') renderCal();
     if(state.view === 'list') renderList();
@@ -279,19 +307,20 @@
       if(p && p.status === 'publishing') cls.push('is-publishing');
       if(p && (p.status === 'draft' || p.status === 'ready')) cls.push('is-draft');
       if(p && missText(p)) cls.push('is-incomplete');
-      const moved = !!(t.slot && p && t.slot !== p.scheduledAt);
+      const moved = !!(state.free && t.movable && state.free.order.indexOf(t.key) !== state.free.base.indexOf(t.key));
+      const newDate = !!(t.slot && p && t.slot !== p.scheduledAt);
       if(moved) cls.push('is-moved');
-      if(state.free && p && !t.slot) cls.push('is-locked');
-      if(state.free && t.kind === 'live') cls.push('is-locked');
-      const dateTxt = p ? ((t.slot || p.scheduledAt) ? (moved ? '→ ' : '') + fmtShort(t.slot || p.scheduledAt) : 'sin fecha') : '';
+      if(state.free && !t.movable) cls.push('is-locked');
+      const dateTxt = p ? ((t.slot || p.scheduledAt) ? (newDate ? '→ ' : '') + fmtShort(t.slot || p.scheduledAt) : 'sin fecha') : '';
       const miss = p ? missText(p) : '';
       const tag = p && p.status === 'failed' ? 'falló' : (p && p.status === 'publishing' ? 'publicando' : (miss ? 'faltan datos' : dateTxt));
       const img = t.thumb ? `<img src="${esc(t.thumb)}" alt="" loading="lazy" draggable="false" />` : '<span class="es-tile__empty mono">sin imagen</span>';
-      const drag = state.free && t.slot ? ' draggable="true"' : '';
-      return `<div class="${cls.join(' ')}" data-i="${i}"${p ? ` data-id="${esc(p.id)}"` : ''}${drag}>
+      const drag = state.free && t.movable ? ' draggable="true"' : '';
+      const tagTxt = (p && p.status !== 'published') ? (moved && !newDate ? 'movida' : tag) : (moved ? 'movida' : '');
+      return `<div class="${cls.join(' ')}" data-i="${i}" data-key="${esc(t.key)}"${p ? ` data-id="${esc(p.id)}"` : ''}${drag}>
         ${img}
         ${ICON[t.type] ? `<span class="es-tile__icon">${ICON[t.type]}</span>` : ''}
-        ${p && !(p.status === 'published') ? `<span class="es-tile__tag mono">${esc(tag)}</span>` : ''}
+        ${tagTxt ? `<span class="es-tile__tag mono">${esc(tagTxt)}</span>` : ''}
       </div>`;
     }).join('') || '<p class="es-empty mono">Todavía no hay nada para mostrar.</p>';
 
@@ -305,7 +334,7 @@
     setupDrag(grid);
 
     $('gridHint').textContent = state.free
-      ? 'Solo se mueven las programadas. Las ya publicadas quedan fijas.'
+      ? 'Arrastrá cualquier publicación sobre otra para intercambiarlas. Al guardar solo cambian las fechas de las programadas.'
       : (planned ? 'Borde lima = programada. Con “Orden libre” podés probar otro orden.' : 'Todavía no hay nada programado.');
     renderFreeBar();
 
@@ -329,7 +358,7 @@
     const dias = ig.expiresAt ? Math.max(0, Math.round((ig.expiresAt - Date.now()) / 864e5)) : null;
     $('conn').innerHTML = `
       <div class="es-conn"><span class="es-dot ${ig.connected && !ig.error ? 'es-dot--ok' : 'es-dot--off'}"></span>
-        <div><b>Instagram</b><small class="mono">${ig.connected ? (ig.error ? 'error al leer el feed: ' + esc(ig.error) : 'conectado' + (dias != null ? ` · el permiso se renueva solo (vence en ${dias} d si no se usa)` : '') + (ig.syncedAt ? ' · feed al ' + esc(fmtTime(new Date(ig.syncedAt).toISOString())) : '')) : 'sin conectar: ver la guía de puesta en marcha'}</small></div></div>
+        <div><b>Instagram</b><small class="mono">${ig.connected ? (ig.error ? 'no se pudo leer el feed. ' + errHtml(ig.error) : 'conectado' + (dias != null ? ` · el permiso se renueva solo (vence en ${dias} d si no se usa)` : '') + (ig.syncedAt ? ' · feed al ' + esc(fmtTime(new Date(ig.syncedAt).toISOString())) : '')) : 'todavía no está conectado. En Cloudflare, en el Worker “estudio”, cargá el secret IG_TOKEN y las variables IG_USER_ID e IG_API_BASE (pasos en la guía “9 - MD para el estudio de publicaciones”) y tocá ↻ Actualizar.'}</small></div></div>
       <div class="es-conn"><span class="es-dot ${tt.connected ? 'es-dot--ok' : 'es-dot--off'}"></span>
         <div><b>TikTok</b><small class="mono">${tt.connected ? 'conectado' + (tt.audited ? '' : ' · publica en privado hasta que TikTok apruebe la app') : (tt.configured ? '<button type="button" class="es-link" id="ttConnect">conectar ahora →</button>' : 'sin configurar')}</small></div></div>`;
     const b = $('ttConnect');
@@ -338,19 +367,37 @@
     });
   }
 
-  /* ── Orden libre: se prueba otro orden del feed; al guardar, las fechas se intercambian ── */
-  function freeChanges(){
-    if(!state.free) return [];
-    return state.free.ids.map((id, k) => ({ id, from: state.free.dates[id], to: state.free.slots[k] })).filter(c => c.from !== c.to);
+  /* ── Orden libre: se prueba otro orden de TODO el feed. Al guardar, las programadas intercambian
+        sus fechas; el orden de lo ya publicado no se puede aplicar desde acá (solo se simula). ── */
+
+  // Qué pasaría con el orden simulado: nuevas fechas de las programadas y cuántas publicadas se movieron
+  function freePlan(){
+    const f = state.free, dates = {}, changes = [];
+    let i = 0;
+    f.order.forEach(key => {
+      if(f.sched.has(key)){
+        dates[key] = f.slots[i++];
+        if(dates[key] !== f.orig[key]) changes.push({ id: key, from: f.orig[key], to: dates[key] });
+      }
+    });
+    const liveNow = f.order.filter(k => !f.sched.has(k)), liveBase = f.base.filter(k => !f.sched.has(k));
+    const liveMoved = liveNow.filter((k, j) => k !== liveBase[j]).length;
+    const moved = f.order.filter((k, j) => k !== f.base[j]).length;
+    return { dates, changes, liveMoved, moved };
   }
 
+  const freeChanges = () => state.free ? freePlan().changes : [];
+
   function enterFree(){
-    state.onlyLive = false; $('optOnlyLive').checked = false;
-    const mov = state.posts.filter(p => p.platform === 'instagram' && p.kind !== 'story' && p.status === 'scheduled' && p.scheduledAt)
-      .sort((a, b) => Date.parse(b.scheduledAt) - Date.parse(a.scheduledAt));
-    if(mov.length < 2){ toast('Necesitás al menos 2 publicaciones programadas para reordenar.', true); return; }
-    state.free = { ids: mov.map(p => p.id), set: new Set(mov.map(p => p.id)), slots: mov.map(p => p.scheduledAt),
-      dates: Object.fromEntries(mov.map(p => [p.id, p.scheduledAt])) };
+    state.onlyLive = false; $('optOnlyLive').checked = false; state.free = null;
+    const mov = baseTiles().filter(t => t.movable);
+    if(mov.length < 2){ toast('Necesitás al menos 2 publicaciones para reordenar.', true); return; }
+    const sched = mov.filter(t => t.post);
+    state.free = {
+      order: mov.map(t => t.key), base: mov.map(t => t.key), sched: new Set(sched.map(t => t.key)),
+      slots: sched.map(t => t.post.scheduledAt).sort((a, b) => Date.parse(b) - Date.parse(a)),
+      orig: Object.fromEntries(sched.map(t => [t.post.id, t.post.scheduledAt])),
+    };
     state.view = 'feed'; render();
   }
 
@@ -362,24 +409,43 @@
     btn.hidden = !!state.free;
     bar.hidden = !state.free;
     if(!state.free) return;
-    const n = freeChanges().length;
-    $('freeInfo').innerHTML = n
-      ? `<b>${n} publicaciones cambian de fecha</b> al guardar. Hasta entonces es solo una prueba.`
-      : '<b>Orden libre.</b> Arrastrá una publicación sobre otra para intercambiarlas. Nada se guarda hasta que aprietes “Guardar”.';
+    const pl = freePlan(), n = pl.changes.length;
+    let h;
+    if(!pl.moved) h = '<b>Orden libre.</b> Arrastrá cualquier publicación sobre otra, programada o ya publicada, para probar cómo quedaría el feed. Nada se guarda hasta que aprietes “Guardar”.';
+    else {
+      h = `<b>${pl.moved} ${pl.moved === 1 ? 'pieza cambió' : 'piezas cambiaron'} de lugar.</b> ` +
+        (n ? `Al guardar, ${n} programadas cambian de fecha.` : 'Ninguna programada cambia de fecha.');
+      if(pl.liveMoved) h += ` <span class="es-free__warn">El orden de lo ya publicado no se guarda desde acá: para aplicarlo, reordenalo en Instagram. Usá “Copiar orden” como guía.</span>`;
+    }
+    $('freeInfo').innerHTML = h;
     $('freeSave').disabled = !n;
     $('freeSave').textContent = n ? `Guardar (${n})` : 'Guardar';
+    $('freeCopy').hidden = !pl.moved;
+  }
+
+  // Texto con el orden simulado, de arriba a la izquierda hacia abajo
+  function copyFreeOrder(){
+    const lines = feedTiles().map((t, i) => {
+      const p = t.post, it = t.item;
+      const name = p ? (p.title || KIND_NAME[p.kind]) : ((it.caption || '').split('\n')[0].slice(0, 50) || 'Publicación del ' + fmtShort(it.timestamp));
+      const extra = p && p.status === 'scheduled' ? ` (programada: ${fmtShort(t.slot || p.scheduledAt)})` : (p ? '' : ` (publicada el ${fmtShort(it.timestamp)})`);
+      return `${i + 1}. ${name}${extra}`;
+    });
+    navigator.clipboard.writeText('Orden del feed (de arriba a la izquierda hacia abajo):\n' + lines.join('\n'));
+    toast('Orden copiado');
   }
 
   async function saveFree(){
-    const ch = freeChanges(); if(!ch.length) return;
-    if(!confirm(`Se van a intercambiar las fechas de ${ch.length} publicaciones. ¿Guardar?`)) return;
+    const pl = freePlan(), ch = pl.changes; if(!ch.length) return;
+    if(!confirm(`Se van a intercambiar las fechas de ${ch.length} publicaciones programadas.` +
+      (pl.liveMoved ? '\n\nEl orden de las ya publicadas NO se guarda: eso hay que hacerlo en Instagram.' : '') + '\n\n¿Guardar?')) return;
     $('freeSave').disabled = true;
     try{
       // Se comprueba que nada haya cambiado mientras se probaba el orden
       const fresh = (await api.plan()).posts || [];
-      for(const id of state.free.ids){
+      for(const id of state.free.sched){
         const p = fresh.find(x => x.id === id);
-        if(!p || p.status !== 'scheduled' || p.scheduledAt !== state.free.dates[id]) throw new Error('Cambió una publicación mientras reordenabas. Se descartó la prueba; probá de nuevo.');
+        if(!p || p.status !== 'scheduled' || p.scheduledAt !== state.free.orig[id]) throw new Error('Cambió una publicación mientras reordenabas. Se descartó la prueba; probá de nuevo.');
       }
       const byId = Object.fromEntries(fresh.map(p => [p.id, p]));
       for(const c of ch) await api.save(Object.assign(clientPost(byId[c.id]), { scheduledAt: c.to }));
@@ -393,23 +459,24 @@
   function setupDrag(grid){
     let from = null;
     grid.querySelectorAll('.es-tile[draggable="true"]').forEach(el => {
-      el.addEventListener('dragstart', e => { from = el.dataset.id; el.classList.add('is-drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', from); });
+      el.addEventListener('dragstart', e => { from = el.dataset.key; el.classList.add('is-drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', from); });
       el.addEventListener('dragend', () => { el.classList.remove('is-drag'); grid.querySelectorAll('.is-over').forEach(x => x.classList.remove('is-over')); });
     });
-    grid.querySelectorAll('.es-tile[data-id]').forEach(el => {
-      el.addEventListener('dragover', e => { if(from && el.dataset.id !== from && el.draggable){ e.preventDefault(); el.classList.add('is-over'); } });
+    grid.querySelectorAll('.es-tile[data-key]').forEach(el => {
+      el.addEventListener('dragover', e => { if(from && el.dataset.key !== from && el.draggable){ e.preventDefault(); el.classList.add('is-over'); } });
       el.addEventListener('dragleave', () => el.classList.remove('is-over'));
-      el.addEventListener('drop', async e => {
+      el.addEventListener('drop', e => {
         e.preventDefault(); el.classList.remove('is-over');
-        const A = from, B = el.dataset.id; from = null;
+        const A = from, B = el.dataset.key; from = null;
         if(!state.free || !A || A === B) return;
-        const ia = state.free.ids.indexOf(A), ib = state.free.ids.indexOf(B);
+        const ia = state.free.order.indexOf(A), ib = state.free.order.indexOf(B);
         if(ia < 0 || ib < 0) return;
-        [state.free.ids[ia], state.free.ids[ib]] = [state.free.ids[ib], state.free.ids[ia]];
+        [state.free.order[ia], state.free.order[ib]] = [state.free.order[ib], state.free.order[ia]];
         renderFeed();
       });
     });
   }
+
 
   const dayKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
   const postsOfDay = key => state.posts.filter(p => p.scheduledAt && dayKey(new Date(p.scheduledAt)) === key)
@@ -434,7 +501,7 @@
       if(key === todayKey) cls.push('is-today');
       if(key === state.selDay) cls.push('is-sel');
       cells += `<div class="${cls.join(' ')}" data-date="${key}">
-        <span class="es-cal__n mono">${day}</span>
+        <span class="es-cal__n mono">${day}${state.notes.filter(n => n.date === key && !n.done).length ? `<i class="es-cal__note" title="Notas de este día">${state.notes.filter(n => n.date === key && !n.done).length}</i>` : ''}</span>
         ${items.slice(0, MAX).map(p => `<div class="es-chip es-chip--${p.status} es-chip--${p.platform}"><i></i><span class="es-chip__t mono">${fmtTime(p.scheduledAt)}</span><span class="es-chip__name">${esc(p.title || KIND_NAME[p.kind])}</span></div>`).join('')}
         ${items.length > MAX ? `<div class="es-chip__more mono">+${items.length - MAX} más</div>` : ''}
       </div>`;
@@ -442,12 +509,41 @@
     $('calGrid').innerHTML = head + cells;
     $('calGrid').querySelectorAll('.es-cal__cell[data-date]').forEach(c => c.addEventListener('click', () => { state.selDay = c.dataset.date; renderCal(); }));
     renderDay();
+    renderCalNotes();
+  }
+
+  /* Columna "Notas" al costado del calendario: generales y de publicaciones, por separado */
+  function renderCalNotes(){
+    const box = $('calNotes'); if(!box) return;
+    const pending = state.notes.filter(n => !n.done).sort((a, b) => b.updatedAt - a.updatedAt);
+    const general = pending.filter(n => !n.postId), ofPost = pending.filter(n => n.postId);
+    const dayTxt = k => { const [y, m, d] = k.split('-').map(Number); return `${d} ${MESES[m - 1].slice(0, 3)}`; };
+    const mini = n => {
+      const p = n.postId ? state.posts.find(x => x.id === n.postId) : null;
+      return `<button type="button" class="es-mini es-mini--${n.color}" data-cnote="${esc(n.id)}">${esc(n.text)}<small class="mono">${esc(n.author || '')}${n.date ? ' · ' + esc(dayTxt(n.date)) : ''}${n.postId ? ' · ↳ ' + esc(p ? (p.title || 'publicación') : 'publicación borrada') : ''}</small></button>`;
+    };
+    const group = (title, arr) => arr.length ? `<h4 class="es-calnotes__h mono">${title} <span>${arr.length}</span></h4><div class="es-day__notes">${arr.slice(0, 6).map(mini).join('')}</div>${arr.length > 6 ? `<p class="es-note mono">y ${arr.length - 6} más en la pestaña Notas</p>` : ''}` : '';
+    box.innerHTML = `<div class="es-calnotes__head"><h3 class="es-day__title">Notas</h3><button type="button" class="es-link mono" id="calNoteNew">+ Nota</button></div>` +
+      (pending.length ? group('Generales', general) + group('De publicaciones', ofPost) : '<p class="es-empty mono">No hay notas pendientes.</p>') +
+      `<button type="button" class="es-link mono es-link--left" id="calNoteAll">Ver todas →</button>`;
+    box.querySelectorAll('[data-cnote]').forEach(b => b.addEventListener('click', () => window.EstudioNotes && window.EstudioNotes.edit(b.dataset.cnote)));
+    $('calNoteNew').addEventListener('click', () => window.EstudioNotes && window.EstudioNotes.edit(null, state.selDay ? { date: state.selDay } : {}));
+    $('calNoteAll').addEventListener('click', () => { state.view = 'notes'; render(); });
+  }
+
+  /* Notas de la publicación que se está editando */
+  function renderEdNotes(){
+    const e = state.editing, box = $('edNoteList'); if(!e || !box) return;
+    const list = state.notes.filter(n => n.postId === e.id).sort((a, b) => (a.done - b.done) || (b.updatedAt - a.updatedAt));
+    box.innerHTML = list.map(n => `<button type="button" class="es-mini es-mini--${n.color}${n.done ? ' is-done' : ''}" data-ednote="${esc(n.id)}">${esc(n.text)}<small class="mono">${esc(n.author || '')}${n.done ? ' · hecha' : ''}</small></button>`).join('');
+    box.querySelectorAll('[data-ednote]').forEach(b => b.addEventListener('click', () => window.EstudioNotes && window.EstudioNotes.edit(b.dataset.ednote)));
   }
 
   function renderDay(){
     const key = state.selDay; if(!key) return;
     const [y, m, d] = key.split('-').map(Number);
     const items = postsOfDay(key);
+    const dayNotes = state.notes.filter(n => n.date === key);
     const title = new Date(y, m - 1, d).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
     $('dayPanel').innerHTML = `
       <h3 class="es-day__title">${esc(title)}</h3>
@@ -463,7 +559,11 @@
           </span>
         </button>`).join('')}
       </div>
-      <button type="button" class="btn" id="dayNew">+ Nueva publicación este día</button>`;
+      ${dayNotes.length ? `<div class="es-day__notes">${dayNotes.map(n => `<button type="button" class="es-mini es-mini--${n.color}${n.done ? ' is-done' : ''}" data-note="${esc(n.id)}">${esc(n.text)}<small class="mono">${esc(n.author || '')}${n.done ? ' · hecha' : ''}</small></button>`).join('')}</div>` : ''}
+      <button type="button" class="btn" id="dayNew">+ Nueva publicación este día</button>
+      <button type="button" class="es-link mono" id="dayNewNote">+ Nota para este día</button>`;
+    $('dayPanel').querySelectorAll('[data-note]').forEach(b => b.addEventListener('click', () => window.EstudioNotes && window.EstudioNotes.edit(b.dataset.note)));
+    $('dayNewNote').addEventListener('click', () => window.EstudioNotes && window.EstudioNotes.edit(null, { date: key }));
     $('dayPanel').querySelectorAll('.es-day__item').forEach(b => b.addEventListener('click', () => openEditor(b.dataset.id)));
     $('dayNew').addEventListener('click', () => openEditor(null, key + 'T19:00'));
   }
@@ -477,7 +577,7 @@
         <td class="mono">${p.platform === 'instagram' ? 'Instagram' : 'TikTok'}</td>
         <td class="mono">${KIND_NAME[p.kind]}</td>
         <td class="mono">${p.scheduledAt ? esc(fmtLong(p.scheduledAt)) : '-'}</td>
-        <td><span class="es-badge es-badge--${p.status} mono">${STATUS_NAME[p.status]}</span>${missText(p) ? `<small class="es-miss mono">${esc(missText(p))}</small>` : ''}${p.error ? `<small class="es-err mono">${esc(p.error)}</small>` : ''}</td>
+        <td><span class="es-badge es-badge--${p.status} mono">${STATUS_NAME[p.status]}</span>${missText(p) ? `<small class="es-miss mono">${esc(missText(p))}</small>` : ''}${p.error ? `<small class="es-err mono">${errHtml(p.error)}</small>` : ''}</td>
       </tr>`).join('') + '</tbody></table>' : '<p class="es-empty mono">Todavía no hay publicaciones. Creá la primera con “Nueva publicación”.</p>';
     $('listBox').querySelectorAll('tr[data-id]').forEach(r => r.addEventListener('click', () => openEditor(r.dataset.id)));
   }
@@ -515,7 +615,8 @@
         ${kind === 'story' ? '' : `<p class="es-pv__caption">${caption ? '<b>' + esc(userName()) + '</b> ' + esc(caption) : '<span class="es-pv__none mono">Sin texto todavía</span>'}</p>`}
         ${when ? `<p class="es-pv__when mono">${status === 'published' ? 'Publicada' : 'Sale'} el ${esc(when)}</p>` : '<p class="es-pv__when mono">Sin fecha</p>'}
         ${miss ? `<p class="es-miss mono">${esc(miss)}</p>` : ''}
-        ${p && p.error ? `<p class="es-err mono">${esc(p.error)}</p>` : ''}
+        ${p && p.error ? `<p class="es-err mono">${errHtml(p.error)}</p>` : ''}
+        ${p && state.notes.some(n => n.postId === p.id && !n.done) ? `<div class="es-pv__notes">${state.notes.filter(n => n.postId === p.id && !n.done).map(n => `<div class="es-mini es-mini--${n.color}">${esc(n.text)}<small class="mono">${esc(n.author || '')}</small></div>`).join('')}</div>` : ''}
         ${link && link !== '#' ? `<a class="es-pv__link mono" href="${esc(link)}" target="_blank" rel="noopener">Ver en ${platform === 'instagram' ? 'Instagram' : 'TikTok'} ↗</a>` : ''}
       </div>`;
     paintAvatar($('pvAvatar'));
@@ -553,7 +654,30 @@
     const story = $('edKind').value === 'story';
     $('edFieldCaption').hidden = story;
     if(story) $('edCaption').value = '';
+    const hints = {
+      image: 'Una sola foto. Si no es 3:4 (como las publis), usá “Encuadrar”.',
+      carousel: 'De 2 a 10 piezas (fotos o videos) que se deslizan hacia el costado. Subilas en el orden en que van.',
+      reel: 'Video vertical 9:16 en MP4. Se ve en el feed y en la pestaña de Reels.',
+      story: 'Foto o video vertical 9:16. Dura 24 horas y no lleva texto.',
+      video: 'Video vertical 9:16 en MP4.',
+    };
+    $('edKindHint').textContent = hints[$('edKind').value] || '';
   }
+
+  // Los errores de Instagram vienen en inglés técnico: acá se traducen a qué hacer
+  function friendlyError(msg){
+    const raw = String(msg || '');
+    const rules = [
+      [/code 190|access token|OAuthException|token/i, 'Instagram rechazó la conexión (el token venció o se revocó). Generá un token nuevo en Meta y reemplazá IG_TOKEN en Cloudflare.'],
+      [/code 10\b|code 200\b|permission|permiso/i, 'Al token le falta un permiso (instagram_content_publish). Agregalo en Meta, generá un token nuevo y reemplazá IG_TOKEN.'],
+      [/aspect|ratio|proporci|2207009|2207010/i, 'Instagram no aceptó la proporción de la foto. Tocá “Encuadrar” y elegí 4:5 o 3:4.'],
+      [/code 4\b|code 17\b|code 32\b|limit|rate/i, 'Instagram puso un límite temporal. Esperá un rato y volvé a programarla.'],
+      [/code 9007|code 9004|media|procesar|process/i, 'Instagram no pudo procesar el archivo. Probá con una foto JPG o un video MP4 (H.264, audio AAC).'],
+    ];
+    const hit = rules.find(([re]) => re.test(raw));
+    return { text: hit ? hit[1] : 'Instagram devolvió un error. Revisá el detalle y volvé a programarla.', raw };
+  }
+  const errHtml = msg => { const f = friendlyError(msg); return `${esc(f.text)}<small class="es-err__raw">Detalle técnico: ${esc(f.raw)}</small>`; };
 
   function fillKinds(platform, value){
     $('edKind').innerHTML = KINDS[platform].map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
@@ -576,11 +700,12 @@
     const info = $('edInfo'); info.hidden = true;
     if(e.status === 'published'){ info.hidden = false; info.innerHTML = 'Publicada' + (e.publishedAt ? ' el ' + esc(fmtLong(e.publishedAt)) : '') + (e.permalink && e.permalink !== '#' ? ` · <a href="${esc(e.permalink)}" target="_blank" rel="noopener">ver en ${e.platform === 'instagram' ? 'Instagram' : 'TikTok'} ↗</a>` : ''); }
     else if(e.status === 'publishing'){ info.hidden = false; info.textContent = 'Se está publicando ahora. Esperá un momento.'; }
-    else if(e.status === 'failed'){ info.hidden = false; info.className = 'es-info mono is-error'; info.textContent = 'Falló: ' + (e.error || 'error desconocido') + '. Revisá y volvé a programar.'; }
+    else if(e.status === 'failed'){ info.hidden = false; info.className = 'es-info mono is-error'; info.innerHTML = '<b>No se pudo publicar.</b> ' + errHtml(e.error || 'error desconocido') + '<br>Corregilo y volvé a tocar “Programar”.'; }
     setStatus('');
     state.tried = false;
     renderFiles();
     updateMissing();
+    renderEdNotes();
     $('modal').hidden = false; document.body.classList.add('es-noscroll');
   }
 
@@ -780,6 +905,16 @@
     $('freeBtn').addEventListener('click', enterFree);
     $('freeSave').addEventListener('click', saveFree);
     $('freeCancel').addEventListener('click', exitFree);
+    $('freeCopy').addEventListener('click', copyFreeOrder);
+
+    // Guía de uso: se muestra la primera vez y se puede volver a abrir con "? Cómo se usa"
+    const guide = $('guide');
+    if(!localStorage.getItem('estHelpDone')) guide.hidden = false;
+    $('guideClose').addEventListener('click', () => { guide.hidden = true; localStorage.setItem('estHelpDone', '1'); });
+    $('helpBtn').addEventListener('click', () => {
+      if(state.view !== 'feed'){ state.view = 'feed'; render(); }
+      guide.hidden = !guide.hidden; if(!guide.hidden) guide.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     $('optDrafts').addEventListener('change', e => { state.drafts = e.target.checked; render(); });
     $('optOnlyLive').addEventListener('change', e => { state.onlyLive = e.target.checked; render(); });
     $('syncBtn').addEventListener('click', async () => { if(state.view === 'stats' && window.EstudioStats){ window.EstudioStats.refresh(); return; } try{ await api.sync(); await refresh(); toast('Feed actualizado'); }catch(e){ toast(e.message, true); } });
@@ -829,6 +964,11 @@
     document.addEventListener('visibilitychange', () => { if(!document.hidden && $('modal').hidden) refresh(); });
   }
 
-  window.Estudio = { api, state, esc, toast, MESES, KIND_NAME };
+  window.Estudio = { api, state, esc, toast, MESES, KIND_NAME, renderAll: () => { render(); if(state.editing) renderEdNotes(); } };
+  $('edNoteNew').addEventListener('click', () => {
+    const e = state.editing; if(!e || !window.EstudioNotes) return;
+    const d = $('edDate').value;
+    window.EstudioNotes.edit(null, { kind: 'post', postId: e.id, date: d ? d.slice(0, 10) : '', _title: $('edName').value.trim() });
+  });
   init();
 })();

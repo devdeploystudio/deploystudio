@@ -131,11 +131,10 @@
     if(sum){
       h += `<div class="es-stats">
         ${stat('Seguidores', num(sum.end.followers), 'al ' + dayLabel(sum.end.d))}
-        ${stat('Saldo del mes', signed(sum.delta), (sum.exact ? 'desde el ' : 'desde el primer dato: ') + dayLabel(sum.start.d), sum.delta > 0 ? 'up' : sum.delta < 0 ? 'down' : '')}
+        ${stat('Saldo del mes', signed(sum.delta), 'desde el ' + dayLabel(sum.start.d), sum.delta > 0 ? 'up' : sum.delta < 0 ? 'down' : '')}
         ${stat('Seguidos', num(sum.end.following), sum.dfollowing != null ? signed(sum.dfollowing) + ' en el mes' : '')}
         ${stat('Publicaciones', num(sum.end.media))}
       </div>`;
-      if(!sum.exact) h += '<p class="es-note mono">Es el primer mes con datos: el saldo cuenta desde el primer día que se guardó. Desde el mes que viene va completo.</p>';
     } else {
       h += '<p class="es-empty mono">Todavía no hay datos de seguidores. El Worker guarda una foto por día desde que Instagram está conectado.</p>';
     }
@@ -150,9 +149,24 @@
         ${stat('Visitas al perfil', num(acc.profile_views))}
         ${stat('Cuentas que interactuaron', num(acc.accounts_engaged))}
         ${stat('Interacciones', num(acc.total_interactions), 'likes, comentarios, guardados, compartidos')}
-      </div>`;
+      </div>
+      <details class="es-how"><summary class="mono">¿Qué significa cada número?</summary>
+        <ul class="mono es-how__list">
+          <li><b>Alcance:</b> a cuántas personas <i>distintas</i> les llegó algo tuyo. Si una persona lo ve 3 veces, cuenta 1.</li>
+          <li><b>Visualizaciones:</b> cuántas veces se vio tu contenido en total. Siempre es igual o mayor que el alcance.</li>
+          <li><b>Visitas al perfil:</b> cuántas veces entraron a tu perfil.</li>
+          <li><b>Cuentas que interactuaron:</b> personas distintas que dieron like, comentaron, guardaron o compartieron.</li>
+          <li><b>Interacciones:</b> la suma de todos esos likes, comentarios, guardados y compartidos.</li>
+          <li><b>Interac. / alcance</b> (en la tabla de publicaciones): de cada 100 personas que la vieron, cuántas interactuaron. Sirve para comparar publicaciones de distinto tamaño: como referencia, un valor de 3 % o más suele considerarse bueno.</li>
+        </ul></details>`;
     } else if(st.accountError){
-      h += `<p class="es-warn mono">No pudimos traer las métricas de la cuenta: ${esc(st.accountError)}.<br>Revisá que el token de Instagram incluya el permiso <b>instagram_business_manage_insights</b>. Algunas métricas piden más de 100 seguidores.</p>`;
+      h += `<div class="es-warn mono"><p>No pudimos traer las métricas de la cuenta: ${esc(st.accountError)}</p>
+        <p><b>Qué hacer:</b></p>
+        <ol><li>En Meta (developers.facebook.com), abrí tu app → <b>Editar permisos</b> de la configuración y agregá <b>instagram_manage_insights</b> (en el login de Instagram se llama <b>instagram_business_manage_insights</b>).</li>
+        <li>Generá un <b>token nuevo</b>.</li>
+        <li>En Cloudflare, reemplazá el secret <b>IG_TOKEN</b> del Worker por el nuevo y desplegá.</li>
+        <li>Volvé acá y tocá <b>↻ Actualizar</b>.</li></ol>
+        <p>Algunas métricas piden además que la cuenta tenga más de 100 seguidores.</p></div>`;
     } else {
       h += '<p class="es-empty mono">Todavía no hay métricas. Aparecen unos minutos después de conectar Instagram, o con “↻ Actualizar”.</p>';
     }
@@ -175,7 +189,8 @@
           <td class="es-table__thumb">${r.thumb ? `<img src="${esc(r.thumb)}" alt="" referrerpolicy="no-referrer" />` : ''}</td>
           <td>${r.link && r.link !== '#' ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">` : '<span>'}<b>${esc(r.type)}</b>${r.link && r.link !== '#' ? '</a>' : '</span>'}<small class="mono es-sub">${r.at ? esc(dayLabel(r.at.slice(0, 10))) : ''}</small></td>
           ${cols.map(([k]) => `<td class="mono${i < 3 && S.metric === k && r[k] != null ? ' is-top' : ''}">${k === 'eng' ? (r.eng == null ? '–' : r.eng.toFixed(1).replace('.', ',') + '%') : num(r[k])}</td>`).join('')}
-        </tr>`).join('')}</tbody></table></div>`;
+        </tr>`).join('')}</tbody></table></div>
+        <p class="es-note mono">Los likes y comentarios se ven enseguida. El alcance, las visualizaciones, los guardados y los compartidos los pide el estudio a Instagram cada 6 horas, así que una publicación nueva puede tardar un rato en tener todos sus números. El “–” significa que Instagram todavía no devolvió ese dato.</p>`;
     }
     h += '</section>';
 
@@ -191,14 +206,20 @@
     const snaps = S.snaps;
     let h = `<section class="es-sec"><header class="es-sec__head"><h2>Quiénes: seguidores y seguidos</h2></header>
       <p class="es-sec__lead">Instagram no deja ver nombres por la API, pero sí te entrega un archivo con tus seguidores. Cada vez que subas uno nuevo se guarda y se compara con el anterior. No hace falta que sea todos los meses.</p>
-      <details class="es-how"><summary class="mono">Cómo bajar el archivo de Instagram</summary>
+      <details class="es-how"${snaps.length ? '' : ' open'}><summary class="mono">Paso a paso: cómo bajar el archivo de Instagram</summary>
         <ol class="mono">
-          <li>En Instagram: Configuración → <b>Centro de cuentas</b> → Tu información y permisos → <b>Descargar tu información</b>.</li>
-          <li>Elegí la cuenta, “<b>Parte de tu información</b>” y marcá solo <b>Seguidores y seguidos</b>.</li>
-          <li>Formato: <b>JSON</b>. Intervalo: desde el inicio. Pedilo.</li>
-          <li>Cuando llegue el mail, descargá el .zip y descomprimilo. Los archivos son <b>followers_1.json</b> (a veces más) y <b>following.json</b>, dentro de la carpeta “connections”.</li>
-          <li>Subí esos archivos acá, todos juntos.</li>
-        </ol></details>
+          <li><b>Entrá a Instagram</b> con la cuenta del estudio (desde el celular o desde instagram.com en la compu).</li>
+          <li>Andá a tu perfil → menú (las tres rayitas) → <b>Configuración y actividad</b> → <b>Centro de cuentas</b>.</li>
+          <li>Tocá <b>Tu información y permisos</b> → <b>Exportar tu información</b> → <b>Crear exportación</b>.</li>
+          <li>Elegí el perfil de <b>@deploystudio_</b> y después <b>Exportar al dispositivo</b>.</li>
+          <li>En “Personalizar información”, tocá <b>Seleccionar todo</b> para deshacer y marcá <b>solo “Seguidores y seguidos”</b> (está en la parte de conexiones).</li>
+          <li><b>Intervalo de fechas:</b> “Desde siempre”. <b>Formato: JSON</b> (importante: no HTML). Tocá <b>Iniciar exportación</b>.</li>
+          <li>Instagram te avisa por <b>mail</b> cuando está listo. Suele tardar de unos minutos a unas horas. El link dura unos días.</li>
+          <li>Descargá el .zip y <b>descomprimilo</b>. Los archivos están en la carpeta <b>connections → followers_and_following</b>: <b>followers_1.json</b> (a veces hay más: followers_2…) y <b>following.json</b>.</li>
+          <li>Volvé acá, tocá “Elegir archivos”, seleccioná <b>todos esos archivos juntos</b>, poné la fecha en que lo pediste y tocá <b>Guardar este corte</b>.</li>
+        </ol>
+        <p class="es-how__tip mono">Los nombres de los menús de Instagram cambian seguido: si alguno no aparece igual, buscá “Exportar información” o “Descargar tu información”. Cada vez que subas un archivo nuevo se compara con el último que tengas guardado, así que no hace falta que sea justo todos los meses.</p>
+      </details>
       <div class="es-up">
         <label class="es-drop mono" id="flDrop"><input type="file" id="flInput" accept=".json,application/json" multiple hidden />
           <b>+ Elegir followers_1.json y following.json</b><small>Podés elegir varios a la vez</small></label>

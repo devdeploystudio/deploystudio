@@ -417,3 +417,26 @@ textarea.es-input{resize:vertical;font-family:var(--font-sans);line-height:1.5}
 
 /* Lo que tiene el atributo "hidden" nunca se muestra (si no, reglas como .es-field{display:flex} le ganan) */
 .es [hidden]{display:none!important}
+
+/* orden libre con publicadas */
+.es-free__warn{color:#ffd37a}
+.es-free .es-link{color:#fff}
+.es-tile.is-live.is-moved::after{content:'';position:absolute;inset:0;border:2px solid var(--ink);box-shadow:inset 0 0 0 1px rgba(255,255,255,.7);pointer-events:none}
+.es-tile.is-live.is-moved .es-tile__tag{background:var(--ink);color:var(--lime)}
+
+/* ── ayudas y aclaraciones ── */
+.es-hint{display:block;font-size:11.5px;line-height:1.5;color:#777;margin-top:4px}
+.es-hint--box{background:#fff;border:1px dashed var(--stone);padding:10px 12px;margin:0}
+.es-hint b{color:var(--ink);font-weight:600}
+.es-guide{background:#fff;border:1px solid var(--lime);border-left-width:4px;padding:18px 22px;margin-bottom:24px}
+.es-guide__head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:12px;flex-wrap:wrap}
+.es-guide__head h2{font-size:18px}
+.es-guide__steps{margin:0 0 12px 20px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.55;max-width:80ch}
+.es-guide__more{font-size:12px;color:#666;line-height:1.55;margin:0}
+.es-how__tip{font-size:11.5px;color:#777;line-height:1.55;margin:12px 0 0}
+.es-how__list{list-style:none;margin:10px 0 0;display:flex;flex-direction:column;gap:7px;line-height:1.55;color:#444;font-size:12.5px}
+.es-warn ol{margin:6px 0 8px 20px;display:flex;flex-direction:column;gap:4px}
+.es-warn p{margin:0 0 6px}
+.es-err__raw{display:block;font-weight:400;opacity:.7;margin-top:3px;font-size:10.5px;word-break:break-word}
+#syncBtn{margin-left:0}
+.es-toolbar #helpBtn{margin-left:auto}

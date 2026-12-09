@@ -32,6 +32,7 @@
       <button role="tab" data-view="cal">Calendario</button>
       <button role="tab" data-view="list">Lista</button>
       <button role="tab" data-view="stats">Estadísticas</button>
+      <button role="tab" data-view="notes">Notas</button>
     </nav>
 
     <div class="es-header__right">
@@ -45,6 +46,20 @@
   <div class="es-demo mono" id="demoBar" hidden>Modo demo: los datos son de prueba y quedan solo en este navegador.</div>
 
   <main class="es-main">
+    <section class="es-guide" id="guide" hidden>
+      <header class="es-guide__head">
+        <h2>Cómo se usa el estudio</h2>
+        <button type="button" class="es-link mono" id="guideClose">Entendido, ocultar ✕</button>
+      </header>
+      <ol class="es-guide__steps">
+        <li><b>Nueva publicación.</b> Tocá “+ Nueva publicación”, elegí el tipo (foto, carrusel, reel o historia) y subí el archivo. Si la foto no tiene la medida justa, usá <b>Encuadrar</b>.</li>
+        <li><b>Texto y fecha.</b> Escribí el texto, elegí el día y la hora y tocá <b>Programar</b>. Si falta algo, el editor te avisa qué.</li>
+        <li><b>Sale sola.</b> A esa hora se publica en Instagram, aunque tengas todo cerrado. En el feed se ve con borde lima y, cuando sale, pasa a publicada.</li>
+        <li><b>Probar el orden.</b> Con <b>⇅ Orden libre</b> movés piezas para ver cómo queda el feed. Al guardar, las programadas intercambian sus fechas.</li>
+      </ol>
+      <p class="es-guide__more mono">Además: <b>Calendario</b> para ver el mes día por día, <b>Estadísticas</b> para seguidores y alcance, y <b>Notas</b> para dejarse mensajes. Cuando necesites esta ayuda de nuevo, tocá “? Cómo se usa”.</p>
+    </section>
+
     <div class="es-toolbar">
       <button type="button" class="btn btn--lime" id="newPost">+ Nueva publicación</button>
       <div class="es-toolbar__opts mono" id="feedOpts">
@@ -52,6 +67,7 @@
         <label><input type="checkbox" id="optOnlyLive" /> solo lo publicado</label>
       </div>
       <button type="button" class="btn" id="freeBtn">⇅ Orden libre</button>
+      <button type="button" class="es-link mono" id="helpBtn">? Cómo se usa</button>
       <button type="button" class="es-link mono" id="syncBtn">↻ Actualizar</button>
     </div>
 
@@ -60,6 +76,7 @@
         <div class="es-free" id="freeBar" hidden>
           <p class="mono" id="freeInfo"></p>
           <div class="es-free__btns">
+            <button type="button" class="es-link mono" id="freeCopy" hidden>Copiar orden</button>
             <button type="button" class="es-link mono" id="freeCancel">Descartar</button>
             <button type="button" class="btn btn--lime" id="freeSave">Guardar</button>
           </div>
@@ -100,7 +117,10 @@
       </div>
       <div class="es-calwrap">
         <div class="es-cal" id="calGrid"></div>
-        <aside class="es-day" id="dayPanel"></aside>
+        <div class="es-calside">
+          <aside class="es-day" id="dayPanel"></aside>
+          <aside class="es-calnotes" id="calNotes"></aside>
+        </div>
       </div>
     </section>
 
@@ -108,10 +128,69 @@
       <div id="statsRoot"></div>
     </section>
 
+    <section id="viewNotes" class="es-view" hidden>
+      <div class="es-notes__bar">
+        <button type="button" class="btn btn--lime" id="newNote">+ Nota</button>
+        <select id="ntFilter" class="es-input mono">
+          <option value="pending">Pendientes</option>
+          <option value="done">Hechas</option>
+          <option value="all">Todas</option>
+        </select>
+        <select id="ntFilterKind" class="es-input mono">
+          <option value="">Generales y de publicaciones</option>
+          <option value="general">Solo generales</option>
+          <option value="post">Solo de publicaciones</option>
+        </select>
+        <select id="ntFilterAuthor" class="es-input mono">
+          <option value="">De todos</option>
+          <option value="Nacho">De Nacho</option>
+          <option value="Maru">De Maru</option>
+        </select>
+      </div>
+      <div class="es-notes" id="notesBoard"></div>
+    </section>
+
     <section id="viewList" class="es-view" hidden>
       <div class="es-list" id="listBox"></div>
     </section>
   </main>
+</div>
+
+<!-- Nota -->
+<div class="es-modal es-modal--center es-modal--top" id="noteModal" hidden>
+  <div class="es-modal__back" data-nclose></div>
+  <form class="es-fr es-note" id="noteForm" autocomplete="off">
+    <header class="es-pv__head">
+      <span class="es-pv__label mono" id="ntTitle">Nueva nota</span>
+      <span class="es-spacer"></span>
+      <button type="button" class="es-link mono" data-nclose>cerrar ✕</button>
+    </header>
+    <div class="es-note__body">
+      <textarea id="ntText" class="es-input" rows="5" maxlength="1000" placeholder="Escribí la nota…"></textarea>
+      <div class="es-sws" id="ntColors"></div>
+      <div class="es-row">
+        <label class="es-field"><span class="mono">Quién la escribe</span>
+          <select id="ntAuthor" class="es-input mono"><option value="">Elegir…</option><option value="Nacho">Nacho</option><option value="Maru">Maru</option></select>
+        </label>
+        <label class="es-field"><span class="mono">Fecha (opcional)</span><input type="date" id="ntDate" class="es-input mono" /></label>
+      </div>
+      <div class="es-field"><span class="mono">Tipo de nota</span>
+        <div class="es-seg mono" id="ntKind">
+          <button type="button" data-ntkind="general" class="is-on">General</button>
+          <button type="button" data-ntkind="post">De una publicación</button>
+        </div>
+        <small class="es-hint mono"><b>General:</b> un recordatorio o mensaje para el estudio. <b>De una publicación:</b> queda pegada a esa pieza y se ve en su vista previa y en su editor. La fecha es opcional: si la ponés, aparece también en el calendario.</small>
+      </div>
+      <label class="es-field" id="ntPostWrap" hidden><span class="mono">Publicación</span><select id="ntPost" class="es-input mono"></select></label>
+      <label class="es-check mono"><input type="checkbox" id="ntDone" /> Ya está hecha</label>
+      <div class="es-status mono" id="ntStatus" hidden></div>
+    </div>
+    <footer class="es-modal__foot">
+      <button type="button" class="es-link es-link--danger mono" id="ntDelete">Borrar</button>
+      <span class="es-spacer"></span>
+      <button type="submit" class="btn btn--lime">Guardar nota</button>
+    </footer>
+  </form>
 </div>
 
 <!-- Encuadre de foto -->
@@ -182,6 +261,9 @@
           <select id="edKind" class="es-input mono"></select>
         </label>
       </div>
+      <small class="es-hint mono" id="edKindHint"></small>
+      <div hidden>
+      </div>
 
       <label class="es-field" id="edFieldName"><span class="mono">Nombre interno</span>
         <input id="edName" class="es-input mono" placeholder="ej: publi 27 - Poste SE BUSCA" maxlength="120" />
@@ -202,11 +284,22 @@
 
       <label class="es-field" id="edFieldDate"><span class="mono">Fecha y hora de publicación</span>
         <input type="datetime-local" id="edDate" class="es-input mono" />
+        <small class="es-hint mono">Hora de Argentina. Sale sola a esa hora, con hasta 1 minuto de diferencia, aunque tengas todo cerrado.</small>
       </label>
 
       <label class="es-field"><span class="mono">Notas (solo para nosotros)</span>
         <input id="edNotes" class="es-input mono" maxlength="1000" />
       </label>
+
+      <div class="es-field" id="edNotesBox"><span class="mono">Notas de esta publicación</span>
+        <div class="es-day__notes" id="edNoteList"></div>
+        <button type="button" class="es-link mono es-link--left" id="edNoteNew">+ Dejar una nota</button>
+      </div>
+
+      <p class="es-hint mono es-hint--box">
+        <b>Guardar borrador:</b> se guarda para seguir después, sin que salga. <b>Programar:</b> sale sola en la fecha elegida.
+        <b>Publicar ahora:</b> sale en menos de un minuto.
+      </p>
 
       <div class="es-missing mono" id="edMissing" hidden></div>
       <div class="es-info mono" id="edInfo" hidden></div>
@@ -226,6 +319,7 @@
 <script src="../js/estudio.js"></script>
 <script src="../js/estudio-stats.js"></script>
 <script src="../js/estudio-frame.js"></script>
+<script src="../js/estudio-notes.js"></script>
 <script>
   (function(){
     var cursors = document.querySelectorAll('[data-cursor]');
