@@ -361,3 +361,59 @@ textarea.es-input{resize:vertical;font-family:var(--font-sans);line-height:1.5}
 .es-sw.is-on{outline:2px solid var(--ink);outline-offset:2px}
 .es-file__hint{flex-basis:100%;font-size:11px;color:#a87b00;margin-top:2px}
 .es-file{flex-wrap:wrap}
+
+/* ── notas (stickers) ── */
+.es-notes__bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:24px}
+.es-notes__bar select{width:auto;padding:9px 12px}
+.es-notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:26px 22px;padding:8px 4px}
+.es-sticky{--c:#FFF3A3;--t:var(--ink);position:relative;min-height:170px;padding:18px 16px 12px;background:var(--c);color:var(--t);
+  display:flex;flex-direction:column;gap:12px;cursor:pointer;transform:rotate(var(--tilt,0deg));
+  box-shadow:0 1px 1px rgba(0,0,0,.08),0 8px 14px -6px rgba(0,0,0,.28);transition:transform .2s var(--ease),box-shadow .2s var(--ease)}
+.es-sticky::before{content:'';position:absolute;top:-9px;left:50%;width:56px;height:18px;transform:translateX(-50%) rotate(-2deg);background:rgba(255,255,255,.55);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.es-sticky:hover,.es-sticky:focus-visible{transform:rotate(0) translateY(-3px) scale(1.02);box-shadow:0 2px 2px rgba(0,0,0,.1),0 14px 22px -8px rgba(0,0,0,.35);outline:none;z-index:2}
+.es-sticky--yellow{--c:#FFF3A3}
+.es-sticky--green{--c:#A9ED4C}
+.es-sticky--cream{--c:#F1EDE0}
+.es-sticky--black{--c:#0D0D0D;--t:#FAFAF8}
+.es-sticky--black::before{background:rgba(255,255,255,.25)}
+.es-sticky__text{flex:1;font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-sans)}
+.es-sticky__foot{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:11px;opacity:.85}
+.es-sticky__foot b{font-weight:700}
+.es-sticky__foot span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.es-sticky__done{margin-left:auto;display:flex;align-items:center;gap:5px;cursor:pointer}
+.es-sticky__done input{accent-color:#2a6b00}
+.es-sticky.is-done{opacity:.5;filter:saturate(.6)}
+.es-sticky.is-done .es-sticky__text{text-decoration:line-through}
+
+/* editor de nota */
+.es-note{width:min(480px,100%)}
+.es-note__body{padding:20px;display:flex;flex-direction:column;gap:16px;overflow-y:auto}
+.es-note__body textarea{font-size:15px}
+.es-check{display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer}
+.es-check input{accent-color:#2a6b00}
+.es-sw--yellow{background:#FFF3A3}.es-sw--green{background:#A9ED4C}.es-sw--cream{background:#F1EDE0}.es-sw--black{background:#0D0D0D}
+
+/* papelitos chicos (calendario y vista previa) */
+.es-mini{display:block;width:100%;text-align:left;font:inherit;font-size:12.5px;line-height:1.4;padding:9px 10px;border:0;background:#FFF3A3;color:var(--ink);cursor:pointer;
+  box-shadow:0 1px 2px rgba(0,0,0,.15);overflow-wrap:anywhere;white-space:pre-wrap}
+.es-mini small{display:block;margin-top:4px;font-size:10.5px;opacity:.7}
+.es-mini--green{background:#A9ED4C}.es-mini--cream{background:#F1EDE0}.es-mini--black{background:#0D0D0D;color:#FAFAF8}
+.es-mini.is-done{opacity:.5;text-decoration:line-through}
+.es-day__notes{display:flex;flex-direction:column;gap:8px}
+.es-pv__notes{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.es-pv__notes div.es-mini{cursor:default}
+.es-cal__note{display:inline-grid;place-items:center;min-width:15px;height:15px;margin-left:6px;padding:0 4px;background:#FFE56B;color:var(--ink);font-style:normal;font-size:10px;font-weight:700;border-radius:2px;vertical-align:1px;box-shadow:0 1px 1px rgba(0,0,0,.2)}
+
+/* columna lateral del calendario: día + notas */
+.es-calside{display:flex;flex-direction:column;gap:18px;position:sticky;top:84px;max-height:calc(100vh - 100px);overflow-y:auto}
+@media (max-width:1000px){.es-calside{position:static;max-height:none}}
+.es-day{position:static}
+.es-calnotes{background:#fff;border:1px solid var(--mist);border-radius:var(--r);padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.es-calnotes__head{display:flex;justify-content:space-between;align-items:center}
+.es-calnotes__h{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#777;font-weight:500;margin:4px 0 -4px;display:flex;gap:8px;align-items:center}
+.es-calnotes__h span{background:var(--mist);padding:0 7px;border-radius:99px;letter-spacing:0}
+.es-link--left{align-self:flex-start}
+#edNotesBox .es-day__notes{margin-bottom:4px}
+
+/* Lo que tiene el atributo "hidden" nunca se muestra (si no, reglas como .es-field{display:flex} le ganan) */
+.es [hidden]{display:none!important}
