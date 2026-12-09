@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Calendario | Estudio | Deploy Studio</title>
+<meta name="robots" content="noindex, nofollow, noarchive" />
+<link rel="icon" type="image/png" href="../img/favicon.png" />
+<link rel="preload" href="../fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="../css/styles.min.css" />
+<link rel="stylesheet" href="../css/estudio.css" />
+<!-- Sin sesión no se muestra nada: el contenido real viene del Worker, no de este HTML. -->
+<style>html:not(.es-ok) .es-app{display:none}</style>
+<script>
+  (function(){
+    var demo = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]demo\b/.test(location.search);
+    if(!demo && !localStorage.getItem('estToken')) location.replace('login');
+  })();
+</script>
+</head>
+<body class="es">
+
+<div class="es-app">
+  <header class="es-header">
+    <a href="/" class="logo" aria-label="deploy - inicio">
+      <span class="logo__slash">/</span><span class="logo__word">deploy</span><span class="logo__cursor" data-cursor>_</span>
+    </a>
+    <span class="es-header__tag mono">estudio</span>
+
+    <nav class="es-tabs mono" id="tabs" role="tablist">
+      <button role="tab" data-view="feed" class="is-on">Feed</button>
+      <button role="tab" data-view="cal">Calendario</button>
+      <button role="tab" data-view="list">Lista</button>
+    </nav>
+
+    <div class="es-header__right">
+      <span class="es-pill mono" id="pillIg" title="Instagram"><i></i>IG</span>
+      <span class="es-pill mono" id="pillTt" title="TikTok"><i></i>TT</span>
+      <span class="es-user mono" id="userMail"></span>
+      <button type="button" class="es-link mono" id="logout">Salir</button>
+    </div>
+  </header>
+
+  <div class="es-demo mono" id="demoBar" hidden>Modo demo: los datos son de prueba y quedan solo en este navegador.</div>
+
+  <main class="es-main">
+    <div class="es-toolbar">
+      <button type="button" class="btn btn--lime" id="newPost">+ Nueva publicación</button>
+      <div class="es-toolbar__opts mono" id="feedOpts">
+        <label><input type="checkbox" id="optDrafts" /> incluir borradores</label>
+        <label><input type="checkbox" id="optOnlyLive" /> solo lo publicado</label>
+      </div>
+      <button type="button" class="btn" id="freeBtn">⇅ Orden libre</button>
+      <button type="button" class="es-link mono" id="syncBtn">↻ Actualizar</button>
+    </div>
+
+    <section id="viewFeed" class="es-view es-feed">
+      <div class="es-phone">
+        <div class="es-free" id="freeBar" hidden>
+          <p class="mono" id="freeInfo"></p>
+          <div class="es-free__btns">
+            <button type="button" class="es-link mono" id="freeCancel">Descartar</button>
+            <button type="button" class="btn btn--lime" id="freeSave">Guardar</button>
+          </div>
+        </div>
+        <div class="es-profile">
+          <img src="../img/favicon.png" alt="" class="es-profile__avatar" />
+          <div>
+            <strong class="es-profile__name">deploystudio_</strong>
+            <div class="es-profile__counts mono" id="profileCounts"></div>
+          </div>
+        </div>
+        <div class="es-grid" id="grid"></div>
+        <p class="es-grid__hint mono" id="gridHint"></p>
+      </div>
+
+      <aside class="es-side">
+        <div class="es-card">
+          <h2 class="es-card__title mono">Próximas</h2>
+          <ol class="es-next" id="nextList"></ol>
+        </div>
+        <div class="es-card">
+          <h2 class="es-card__title mono">Conexiones</h2>
+          <div id="conn"></div>
+        </div>
+        <div class="es-card">
+          <h2 class="es-card__title mono">Actividad</h2>
+          <ul class="es-log mono" id="logList"></ul>
+        </div>
+      </aside>
+    </section>
+
+    <section id="viewCal" class="es-view" hidden>
+      <div class="es-cal__nav">
+        <button type="button" class="es-link mono" id="calPrev">←</button>
+        <h2 id="calTitle"></h2>
+        <button type="button" class="es-link mono" id="calNext">→</button>
+        <button type="button" class="es-link mono" id="calToday">hoy</button>
+      </div>
+      <div class="es-calwrap">
+        <div class="es-cal" id="calGrid"></div>
+        <aside class="es-day" id="dayPanel"></aside>
+      </div>
+    </section>
+
+    <section id="viewList" class="es-view" hidden>
+      <div class="es-list" id="listBox"></div>
+    </section>
+  </main>
+</div>
+
+<!-- Vista previa -->
+<div class="es-modal es-modal--center" id="preview" hidden>
+  <div class="es-modal__back" data-pclose></div>
+  <div class="es-pv" role="dialog" aria-label="Vista previa">
+    <header class="es-pv__head">
+      <span class="es-pv__label mono">Vista previa</span>
+      <span class="es-spacer"></span>
+      <button type="button" class="es-pv__edit mono" id="pvEdit">✎ Editar</button>
+      <button type="button" class="es-link mono" data-pclose>cerrar ✕</button>
+    </header>
+    <div class="es-pv__body" id="pvBody"></div>
+  </div>
+</div>
+
+<!-- Editor -->
+<div class="es-modal" id="modal" hidden>
+  <div class="es-modal__back" data-close></div>
+  <form class="es-modal__box" id="editor" autocomplete="off">
+    <header class="es-modal__head">
+      <h2 id="edTitle">Nueva publicación</h2>
+      <button type="button" class="es-link mono" data-close>cerrar ✕</button>
+    </header>
+
+    <div class="es-modal__body">
+      <div class="es-row">
+        <label class="es-field"><span class="mono">Plataforma</span>
+          <select id="edPlatform" class="es-input mono">
+            <option value="instagram">Instagram</option>
+            <option value="tiktok">TikTok</option>
+          </select>
+        </label>
+        <label class="es-field"><span class="mono">Tipo</span>
+          <select id="edKind" class="es-input mono"></select>
+        </label>
+      </div>
+
+      <label class="es-field" id="edFieldName"><span class="mono">Nombre interno</span>
+        <input id="edName" class="es-input mono" placeholder="ej: publi 27 - Poste SE BUSCA" maxlength="120" />
+      </label>
+
+      <div class="es-field" id="edFieldMedia"><span class="mono">Archivos</span>
+        <div class="es-files" id="edFiles"></div>
+        <label class="es-drop mono" id="edDrop">
+          <input type="file" id="edInput" multiple accept="image/*,video/*" hidden />
+          <b>+ Elegir fotos o video</b>
+          <small id="edFileHint">Las fotos se pasan a JPG solas (Instagram no acepta PNG).</small>
+        </label>
+      </div>
+
+      <label class="es-field" id="edFieldCaption"><span class="mono">Texto (caption) <em id="edCount"></em></span>
+        <textarea id="edCaption" class="es-input" rows="6" maxlength="2200" placeholder="Lo que va debajo de la publicación"></textarea>
+      </label>
+
+      <label class="es-field" id="edFieldDate"><span class="mono">Fecha y hora de publicación</span>
+        <input type="datetime-local" id="edDate" class="es-input mono" />
+      </label>
+
+      <label class="es-field"><span class="mono">Notas (solo para nosotros)</span>
+        <input id="edNotes" class="es-input mono" maxlength="1000" />
+      </label>
+
+      <div class="es-missing mono" id="edMissing" hidden></div>
+      <div class="es-info mono" id="edInfo" hidden></div>
+      <div class="es-status mono" id="edStatus" hidden></div>
+    </div>
+
+    <footer class="es-modal__foot">
+      <button type="button" class="es-link es-link--danger mono" id="edDelete">Eliminar</button>
+      <span class="es-spacer"></span>
+      <button type="button" class="btn" id="edDraft">Guardar borrador</button>
+      <button type="button" class="btn" id="edNow">Publicar ahora</button>
+      <button type="submit" class="btn btn--lime" id="edSchedule">Programar →</button>
+    </footer>
+  </form>
+</div>
+
+<script src="../js/estudio.js"></script>
+<script>
+  (function(){
+    var cursors = document.querySelectorAll('[data-cursor]');
+    var on = true;
+    setInterval(function(){ on = !on; cursors.forEach(function(c){ c.classList.toggle('off', !on); }); }, 530);
+  })();
+</script>
+</body>
+</html>

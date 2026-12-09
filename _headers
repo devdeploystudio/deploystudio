@@ -107,3 +107,19 @@
 
 /css/panel-edicion.css
   Cache-Control: no-store
+
+# /estudio: herramienta interna (calendario de publicaciones). Nunca se
+# cachea ni se indexa. Cada archivo listado a mano por el gotcha de arriba
+# (no usar wildcards que se pisen con otras reglas).
+/estudio/*
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/js/estudio.js
+  Cache-Control: no-store
+
+/js/estudio-login.js
+  Cache-Control: no-store
+
+/css/estudio.css
+  Cache-Control: no-store

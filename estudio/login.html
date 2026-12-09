@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ingresar | Estudio | Deploy Studio</title>
+<meta name="robots" content="noindex, nofollow, noarchive" />
+<link rel="icon" type="image/png" href="../img/favicon.png" />
+<link rel="preload" href="../fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="../css/styles.min.css" />
+<link rel="stylesheet" href="../css/estudio.css" />
+</head>
+<body class="es es-login">
+
+<main class="es-login__box">
+  <a href="/" class="logo" aria-label="deploy - inicio">
+    <span class="logo__slash">/</span><span class="logo__word">deploy</span><span class="logo__cursor" data-cursor>_</span>
+  </a>
+  <span class="eyebrow mono">- Estudio</span>
+  <h1>Entrá al estudio</h1>
+  <p class="es-login__sub">Solo para Nacho y Maru. Acá se programan y se publican las publicaciones.</p>
+
+  <form id="loginForm" class="es-login__form" autocomplete="on">
+    <input type="email" id="loginEmail" class="es-input mono" placeholder="mail" autocomplete="username" autocapitalize="off" spellcheck="false" required />
+    <input type="password" id="loginPass" class="es-input mono" placeholder="contraseña" autocomplete="current-password" required />
+    <button type="submit" class="btn btn--lime" id="loginSubmit">Entrar <span class="btn__arrow">→</span></button>
+  </form>
+  <div class="es-status mono" id="loginStatus" hidden></div>
+</main>
+
+<script src="../js/estudio-login.js"></script>
+<script>
+  (function(){
+    var cursors = document.querySelectorAll('[data-cursor]');
+    var on = true;
+    setInterval(function(){ on = !on; cursors.forEach(function(c){ c.classList.toggle('off', !on); }); }, 530);
+  })();
+</script>
+</body>
+</html>
