@@ -142,7 +142,7 @@ async function log(env, msg) {
 
 /* ───────────── plan (publicaciones) ───────────── */
 
-const SERVER_OWNED = ['igMediaId', 'permalink', 'publishedAt', 'ig', 'tt', 'error', 'attempts'];
+const SERVER_OWNED = ['igMediaId', 'permalink', 'publishedAt', 'ig', 'tt', 'error', 'attempts', 'storyIndex'];
 
 async function getPlan(env) { return kvJson(env, 'plan', { posts: [] }); }
 const savePlan = (env, plan) => kvPut(env, 'plan', plan);
@@ -181,6 +181,8 @@ async function upsertPost(env, input) {
     if (old.status === 'publishing' || old.status === 'published') return old;
     SERVER_OWNED.forEach(k => { if (old[k] !== undefined) post[k] = old[k]; });
     if (post.status === 'scheduled') { delete post.error; post.attempts = 0; delete post.ig; delete post.tt; }
+    // Si cambiaron las piezas o su orden, la cuenta de historias ya publicadas deja de valer
+    if (post.media.map(m => m.id).join() !== (old.media || []).map(m => m.id).join()) delete post.storyIndex;
     plan.posts[i] = post;
   } else {
     plan.posts.push(post);
@@ -311,7 +313,13 @@ async function igSyncFeed(env) {
       profile = { username: me.username, name: me.name, picture: me.profile_picture_url,
         followers: me.followers_count, following: me.follows_count, media: me.media_count };
     } catch {}
-    await kvPut(env, 'ig:feed', { syncedAt: Date.now(), items, profile });
+    // Historias activas (las de las últimas 24 h)
+    let stories = [];
+    try {
+      const s = await igCall(env, `${env.IG_USER_ID}/stories`, { fields: 'id,media_type,media_url,thumbnail_url,permalink,timestamp' });
+      stories = (s.data || []).map(m => ({ id: m.id, type: m.media_type, thumb: m.thumbnail_url || m.media_url || '', permalink: m.permalink, timestamp: m.timestamp }));
+    } catch {}
+    await kvPut(env, 'ig:feed', { syncedAt: Date.now(), items, profile, stories });
     try { await statsRecordDaily(env, profile); } catch {}
     return { ok: true, items };
   } catch (e) {
@@ -516,11 +524,20 @@ async function saveNote(env, input) {
 
 async function advance(env, post) {
   if (post.platform === 'instagram') {
-    if (!post.ig) { post.ig = await igCreate(env, post); return; }
+    // Una historia con varias piezas sale como varias historias seguidas, en el orden de la lista.
+    // storyIndex recuerda cuántas ya salieron, para no repetirlas si hay que reintentar.
+    const multiStory = post.kind === 'story' && post.media.length > 1;
+    const index = multiStory ? (post.storyIndex || 0) : 0;
+    if (!post.ig) { post.ig = await igCreate(env, multiStory ? { ...post, media: [post.media[index]] } : post); return; }
     const st = await igCall(env, post.ig.creationId, { fields: 'status_code,status' });
     if (st.status_code === 'ERROR' || st.status_code === 'EXPIRED') throw new Error('Instagram no pudo procesar el archivo: ' + (st.status || st.status_code));
     if (st.status_code !== 'FINISHED') return; // sigue procesando, se vuelve a mirar en el próximo minuto
     const pub = await igCall(env, `${env.IG_USER_ID}/media_publish`, { creation_id: post.ig.creationId }, 'POST');
+    if (multiStory) {
+      post.storyIndex = index + 1;
+      delete post.ig;
+      if (post.storyIndex < post.media.length) return; // falta la siguiente
+    }
     post.igMediaId = pub.id;
     try { post.permalink = (await igCall(env, pub.id, { fields: 'permalink' })).permalink; } catch {}
     post.status = 'published'; post.publishedAt = new Date().toISOString();
@@ -718,7 +735,16 @@ export default {
         }
       }
 
-      if (path === '/feed' && request.method === 'GET') return json(await kvJson(env, 'ig:feed', { items: [] }), 200, headers);
+      if (path === '/feed' && request.method === 'GET') {
+        return json({ ...(await kvJson(env, 'ig:feed', { items: [] })), order: await kvJson(env, 'grid:order', []) }, 200, headers);
+      }
+      // Orden de la cuadrícula tal como quedó en Instagram (Instagram no lo informa por la API)
+      if (path === '/order' && request.method === 'POST') {
+        const b = await request.json();
+        const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter(x => /^[0-9a-zA-Z_-]{1,64}$/.test(x)).slice(0, 500);
+        await kvPut(env, 'grid:order', ids);
+        return json({ ok: true }, 200, headers);
+      }
       if (path === '/sync' && request.method === 'POST') return json(await igSyncFeed(env), 200, headers);
 
       if (path === '/status' && request.method === 'GET') {

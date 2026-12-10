@@ -28,11 +28,6 @@
     return `${d} ${E().MESES[m - 1].slice(0, 3)}`;
   }
 
-  function postTitle(id){
-    const p = E().state.posts.find(x => x.id === id);
-    return p ? (p.title || 'Publicación sin nombre') : '';
-  }
-
   /* ───────────── tablero ───────────── */
 
   function render(){
@@ -48,10 +43,10 @@
     root.innerHTML = list.length ? list.map(n => `
       <article class="es-sticky es-sticky--${n.color}${n.done ? ' is-done' : ''}" data-id="${esc(n.id)}" style="--tilt:${tilt(n.id)}deg" tabindex="0">
         <p class="es-sticky__text">${esc(n.text)}</p>
+        ${E().postChip(n.postId)}
         <footer class="es-sticky__foot mono">
           ${n.author ? `<b>${esc(n.author)}</b>` : ''}
           ${n.date ? `<span>${esc(dayText(n.date))}</span>` : ''}
-          ${n.postId ? `<span title="Publicación">↳ ${esc(postTitle(n.postId) || 'publicación borrada')}</span>` : ''}
           <label class="es-sticky__done" title="Marcar como hecha"><input type="checkbox" ${n.done ? 'checked' : ''} data-done="${esc(n.id)}" /> hecha</label>
         </footer>
       </article>`).join('') : `<p class="es-empty mono">${F.show === 'pending' && !F.author && !F.kind ? 'No hay notas pendientes. Dejá la primera con “+ Nota”.' : 'No hay notas con ese filtro.'}</p>`;
@@ -102,6 +97,20 @@
     kindSel = k;
     $('ntKind').querySelectorAll('[data-ntkind]').forEach(b => b.classList.toggle('is-on', b.dataset.ntkind === k));
     $('ntPostWrap').hidden = k !== 'post';
+    paintPostPreview();
+  }
+
+  function paintPostPreview(){
+    const box = $('ntPostPrev');
+    const id = kindSel === 'post' ? $('ntPost').value : '';
+    const p = id ? E().state.posts.find(x => x.id === id) : null;
+    box.hidden = !p;
+    if(!p){ box.innerHTML = ''; return; }
+    box.innerHTML = `<span class="es-ntprev__img">${p.thumb ? `<img src="${esc(p.thumb)}" alt="" />` : ''}</span>
+      <span class="es-ntprev__info"><b>${esc(p.title || E().KIND_NAME[p.kind])}</b>
+      <small class="mono">${esc(E().KIND_NAME[p.kind])} · ${esc(E().STATUS_NAME[p.status])}${p.scheduledAt ? ' · ' + esc(E().fmtLong(p.scheduledAt)) : ''}</small>
+      <button type="button" class="es-link mono" id="ntOpenPost">Ver la publicación →</button></span>`;
+    $('ntOpenPost').addEventListener('click', () => { closeEdit(); E().openPreview(p.id); });
   }
 
   function closeEdit(){ $('noteModal').hidden = true; editing = null; if($('modal').hidden && $('preview').hidden) document.body.classList.remove('es-noscroll'); }
@@ -132,6 +141,7 @@
   function init(){
     $('newNote').addEventListener('click', () => edit(null));
     $('ntFilter').addEventListener('change', e => { F.show = e.target.value; render(); });
+    $('ntPost').addEventListener('change', paintPostPreview);
     $('ntFilterKind').addEventListener('change', e => { F.kind = e.target.value; render(); });
     $('ntKind').addEventListener('click', e => { const b = e.target.closest('[data-ntkind]'); if(b) setKind(b.dataset.ntkind); });
     $('ntFilterAuthor').addEventListener('change', e => { F.author = e.target.value; render(); });

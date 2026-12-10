@@ -76,6 +76,7 @@
         <div class="es-free" id="freeBar" hidden>
           <p class="mono" id="freeInfo"></p>
           <div class="es-free__btns">
+            <button type="button" class="es-link mono" id="freeReset" hidden>Restablecer</button>
             <button type="button" class="es-link mono" id="freeCopy" hidden>Copiar orden</button>
             <button type="button" class="es-link mono" id="freeCancel">Descartar</button>
             <button type="button" class="btn btn--lime" id="freeSave">Guardar</button>
@@ -88,6 +89,7 @@
             <div class="es-profile__counts mono" id="profileCounts"></div>
           </div>
         </div>
+        <div class="es-stories" id="stories"></div>
         <div class="es-grid" id="grid"></div>
         <p class="es-grid__hint mono" id="gridHint"></p>
       </div>
@@ -182,6 +184,7 @@
         <small class="es-hint mono"><b>General:</b> un recordatorio o mensaje para el estudio. <b>De una publicación:</b> queda pegada a esa pieza y se ve en su vista previa y en su editor. La fecha es opcional: si la ponés, aparece también en el calendario.</small>
       </div>
       <label class="es-field" id="ntPostWrap" hidden><span class="mono">Publicación</span><select id="ntPost" class="es-input mono"></select></label>
+      <div class="es-ntprev" id="ntPostPrev" hidden></div>
       <label class="es-check mono"><input type="checkbox" id="ntDone" /> Ya está hecha</label>
       <div class="es-status mono" id="ntStatus" hidden></div>
     </div>

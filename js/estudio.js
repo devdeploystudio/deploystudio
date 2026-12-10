@@ -30,7 +30,8 @@
     const media = p.media || [];
     if(!media.length) req.push({ k: 'media', msg: 'Subir el archivo (foto o video)' });
     else if(p.kind === 'carousel' && media.length < 2) req.push({ k: 'media', msg: 'Un carrusel necesita al menos 2 piezas' });
-    else if(p.kind !== 'carousel' && media.length > 1) req.push({ k: 'media', msg: 'Este tipo lleva una sola pieza (para varias, elegí Carrusel)' });
+    else if(p.kind !== 'carousel' && p.kind !== 'story' && media.length > 1) req.push({ k: 'media', msg: 'Este tipo lleva una sola pieza (para varias, elegí Carrusel o Historia)' });
+    else if(media.length > 10) req.push({ k: 'media', msg: 'Como máximo 10 piezas' });
     else if((p.kind === 'reel' || p.kind === 'video') && media[0].type !== 'video') req.push({ k: 'media', msg: 'Un Reel / Video necesita un archivo de video' });
     if(!forNow){
       if(!p.scheduledAt) req.push({ k: 'date', msg: 'Elegir fecha y hora de publicación' });
@@ -76,6 +77,7 @@
   const realApi = {
     plan: () => call('GET', '/plan'),
     feed: () => call('GET', '/feed'),
+    setOrder: ids => call('POST', '/order', { ids }),
     status: () => call('GET', '/status'),
     sync: () => call('POST', '/sync'),
     save: post => call('POST', '/post', { post }),
@@ -119,7 +121,9 @@
     };
     return {
       plan: async () => load(),
-      feed: async () => ({ syncedAt: Date.now(), items: fakeFeed() }),
+      feed: async () => ({ syncedAt: Date.now(), items: fakeFeed(), order: JSON.parse(localStorage.getItem('estDemoOrder') || '[]'),
+        stories: [{ id: 's1', type: 'IMAGE', thumb: tile('hoy', '#0D0D0D', '#A9ED4C'), permalink: '#', timestamp: new Date(Date.now() - 36e5).toISOString() }] }),
+      setOrder: async ids => { localStorage.setItem('estDemoOrder', JSON.stringify(ids)); return { ok: true }; },
       status: async () => ({ instagram: { connected: true, expiresAt: Date.now() + 41 * 864e5, syncedAt: Date.now() },
         tiktok: { connected: false, configured: true }, log: [{ t: new Date().toISOString(), msg: 'Modo demo: nada se publica de verdad' }] }),
       sync: async () => ({ ok: true }),
@@ -214,6 +218,16 @@
 
   // Piezas del feed en su orden real. Cada una lleva una "key" y si se puede mover en el modo libre
   // (las programadas y las ya publicadas que trae Instagram).
+  // Publicadas en el orden en que se ven. Instagram no informa si se reordenó la cuadrícula,
+  // así que se respeta el orden guardado desde "Orden libre"; las nuevas van arriba.
+  function orderedItems(){
+    const items = state.feed.items.slice();
+    const order = state.feed.order || [];
+    if(!order.length) return items;
+    const pos = new Map(order.map((id, i) => [id, i]));
+    return items.filter(i => !pos.has(i.id)).concat(items.filter(i => pos.has(i.id)).sort((a, b) => pos.get(a.id) - pos.get(b.id)));
+  }
+
   function baseTiles(){
     const livePosts = new Set(state.feed.items.map(i => i.id));
     const tiles = [];
@@ -227,7 +241,7 @@
       up.forEach(p => tiles.push({ key: p.id, kind: p.status === 'published' ? 'live' : 'plan', post: p, thumb: p.thumb, type: p.kind,
         movable: p.status === 'scheduled' && !!p.scheduledAt }));
     }
-    state.feed.items.slice().sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp)).forEach(i => {
+    orderedItems().forEach(i => {
       tiles.push({ key: 'ig:' + i.id, kind: 'live', item: i, thumb: i.thumb, movable: true,
         type: i.type === 'CAROUSEL_ALBUM' ? 'carousel' : (i.type === 'VIDEO' ? 'reel' : 'image') });
     });
@@ -334,9 +348,10 @@
     setupDrag(grid);
 
     $('gridHint').textContent = state.free
-      ? 'Arrastrá cualquier publicación sobre otra para intercambiarlas. Al guardar solo cambian las fechas de las programadas.'
-      : (planned ? 'Borde lima = programada. Con “Orden libre” podés probar otro orden.' : 'Todavía no hay nada programado.');
+      ? 'Arrastrá cualquier publicación sobre otra para intercambiarlas. Al guardar cambian las fechas de las programadas y el orden de lo publicado (solo en el estudio).'
+      : (planned ? 'Borde lima = programada. ' : '') + 'Si reordenaste la cuadrícula en Instagram, acomodala igual con “Orden libre” y guardá.';
     renderFreeBar();
+    renderStories();
 
     // Próximas
     const next = state.posts.filter(p => p.status === 'scheduled' || p.status === 'publishing')
@@ -415,11 +430,12 @@
     else {
       h = `<b>${pl.moved} ${pl.moved === 1 ? 'pieza cambió' : 'piezas cambiaron'} de lugar.</b> ` +
         (n ? `Al guardar, ${n} programadas cambian de fecha.` : 'Ninguna programada cambia de fecha.');
-      if(pl.liveMoved) h += ` <span class="es-free__warn">El orden de lo ya publicado no se guarda desde acá: para aplicarlo, reordenalo en Instagram. Usá “Copiar orden” como guía.</span>`;
+      if(pl.liveMoved) h += ' <span class="es-free__warn">El orden de lo publicado se guarda acá, en el estudio. En Instagram no cambia: hacelo también en la app.</span>';
     }
     $('freeInfo').innerHTML = h;
-    $('freeSave').disabled = !n;
-    $('freeSave').textContent = n ? `Guardar (${n})` : 'Guardar';
+    $('freeSave').disabled = !n && !pl.liveMoved;
+    $('freeSave').textContent = 'Guardar';
+    $('freeReset').hidden = !(state.feed.order || []).length;
     $('freeCopy').hidden = !pl.moved;
   }
 
@@ -436,9 +452,12 @@
   }
 
   async function saveFree(){
-    const pl = freePlan(), ch = pl.changes; if(!ch.length) return;
-    if(!confirm(`Se van a intercambiar las fechas de ${ch.length} publicaciones programadas.` +
-      (pl.liveMoved ? '\n\nEl orden de las ya publicadas NO se guarda: eso hay que hacerlo en Instagram.' : '') + '\n\n¿Guardar?')) return;
+    const pl = freePlan(), ch = pl.changes; if(!ch.length && !pl.liveMoved) return;
+    const liveIds = state.free.order.filter(k => !state.free.sched.has(k)).map(k => k.slice(3));
+    const partes = [];
+    if(ch.length) partes.push(`Se intercambian las fechas de ${ch.length} publicaciones programadas.`);
+    if(pl.liveMoved) partes.push('El nuevo orden de lo publicado queda guardado en el estudio. En Instagram no cambia.');
+    if(!confirm(partes.join('\n\n') + '\n\n¿Guardar?')) return;
     $('freeSave').disabled = true;
     try{
       // Se comprueba que nada haya cambiado mientras se probaba el orden
@@ -449,8 +468,9 @@
       }
       const byId = Object.fromEntries(fresh.map(p => [p.id, p]));
       for(const c of ch) await api.save(Object.assign(clientPost(byId[c.id]), { scheduledAt: c.to }));
+      if(pl.liveMoved) await api.setOrder(liveIds);
       state.free = null;
-      toast('Fechas intercambiadas');
+      toast('Orden guardado');
     }catch(e){ toast(e.message, true); state.free = null; }
     await refresh();
   }
@@ -512,6 +532,14 @@
     renderCalNotes();
   }
 
+  // Foto y nombre de la publicación a la que está pegada una nota
+  function postChip(id){
+    if(!id) return '';
+    const p = state.posts.find(x => x.id === id);
+    if(!p) return '<span class="es-notepost"><span class="es-notepost__img"></span><span class="es-notepost__t">publicación borrada</span></span>';
+    return `<span class="es-notepost"><span class="es-notepost__img">${p.thumb ? `<img src="${esc(p.thumb)}" alt="" />` : ''}</span><span class="es-notepost__t">${esc(p.title || KIND_NAME[p.kind])}${p.scheduledAt ? ' · ' + esc(fmtShort(p.scheduledAt)) : ''}</span></span>`;
+  }
+
   /* Columna "Notas" al costado del calendario: generales y de publicaciones, por separado */
   function renderCalNotes(){
     const box = $('calNotes'); if(!box) return;
@@ -519,8 +547,7 @@
     const general = pending.filter(n => !n.postId), ofPost = pending.filter(n => n.postId);
     const dayTxt = k => { const [y, m, d] = k.split('-').map(Number); return `${d} ${MESES[m - 1].slice(0, 3)}`; };
     const mini = n => {
-      const p = n.postId ? state.posts.find(x => x.id === n.postId) : null;
-      return `<button type="button" class="es-mini es-mini--${n.color}" data-cnote="${esc(n.id)}">${esc(n.text)}<small class="mono">${esc(n.author || '')}${n.date ? ' · ' + esc(dayTxt(n.date)) : ''}${n.postId ? ' · ↳ ' + esc(p ? (p.title || 'publicación') : 'publicación borrada') : ''}</small></button>`;
+      return `<button type="button" class="es-mini es-mini--${n.color}" data-cnote="${esc(n.id)}">${esc(n.text)}<small class="mono">${esc(n.author || '')}${n.date ? ' · ' + esc(dayTxt(n.date)) : ''}</small>${postChip(n.postId)}</button>`;
     };
     const group = (title, arr) => arr.length ? `<h4 class="es-calnotes__h mono">${title} <span>${arr.length}</span></h4><div class="es-day__notes">${arr.slice(0, 6).map(mini).join('')}</div>${arr.length > 6 ? `<p class="es-note mono">y ${arr.length - 6} más en la pestaña Notas</p>` : ''}` : '';
     box.innerHTML = `<div class="es-calnotes__head"><h3 class="es-day__title">Notas</h3><button type="button" class="es-link mono" id="calNoteNew">+ Nota</button></div>` +
@@ -559,7 +586,7 @@
           </span>
         </button>`).join('')}
       </div>
-      ${dayNotes.length ? `<div class="es-day__notes">${dayNotes.map(n => `<button type="button" class="es-mini es-mini--${n.color}${n.done ? ' is-done' : ''}" data-note="${esc(n.id)}">${esc(n.text)}<small class="mono">${esc(n.author || '')}${n.done ? ' · hecha' : ''}</small></button>`).join('')}</div>` : ''}
+      ${dayNotes.length ? `<div class="es-day__notes">${dayNotes.map(n => `<button type="button" class="es-mini es-mini--${n.color}${n.done ? ' is-done' : ''}" data-note="${esc(n.id)}">${esc(n.text)}<small class="mono">${esc(n.author || '')}${n.done ? ' · hecha' : ''}</small>${postChip(n.postId)}</button>`).join('')}</div>` : ''}
       <button type="button" class="btn" id="dayNew">+ Nueva publicación este día</button>
       <button type="button" class="es-link mono" id="dayNewNote">+ Nota para este día</button>`;
     $('dayPanel').querySelectorAll('[data-note]').forEach(b => b.addEventListener('click', () => window.EstudioNotes && window.EstudioNotes.edit(b.dataset.note)));
@@ -582,6 +609,25 @@
     $('listBox').querySelectorAll('tr[data-id]').forEach(r => r.addEventListener('click', () => openEditor(r.dataset.id)));
   }
 
+  /* ── Historias: las que están al aire (24 h) y las programadas, como los círculos de Instagram ── */
+  function renderStories(){
+    const box = $('stories'); if(!box) return;
+    const live = (state.feed.stories || []).slice().sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
+    const planned = state.onlyLive ? [] : state.posts.filter(p => p.platform === 'instagram' && p.kind === 'story' &&
+      (p.status === 'scheduled' || p.status === 'publishing' || p.status === 'failed' || (state.drafts && (p.status === 'draft' || p.status === 'ready'))))
+      .sort((a, b) => (Date.parse(a.scheduledAt) || Infinity) - (Date.parse(b.scheduledAt) || Infinity));
+    const circle = (cls, attr, thumb, label, count) => `<button type="button" class="es-story ${cls}" ${attr}>
+      <span class="es-story__ring">${thumb ? `<img src="${esc(thumb)}" alt="" referrerpolicy="no-referrer" />` : '<i></i>'}</span>
+      ${count > 1 ? `<span class="es-story__count mono">${count}</span>` : ''}<span class="es-story__label mono">${esc(label)}</span></button>`;
+    const when = p => p.status === 'failed' ? 'falló' : (p.status === 'publishing' ? 'saliendo' : (p.scheduledAt ? `${fmtShort(p.scheduledAt)} ${fmtTime(p.scheduledAt)}` : 'borrador'));
+    box.innerHTML = '<button type="button" class="es-story es-story--new" id="storyNew"><span class="es-story__ring">+</span><span class="es-story__label mono">historia</span></button>' +
+      live.map((s, i) => circle('is-live', `data-slive="${i}"`, s.thumb, 'al aire', 1)).join('') +
+      planned.map(p => circle('is-plan' + (p.status === 'failed' ? ' is-failed' : ''), `data-splan="${esc(p.id)}"`, p.thumb, when(p), p.media.length)).join('');
+    $('storyNew').addEventListener('click', () => { openEditor(null); $('edKind').value = 'story'; $('edKind').dispatchEvent(new Event('change', { bubbles: true })); });
+    box.querySelectorAll('[data-slive]').forEach(b => b.addEventListener('click', () => openPreview({ item: live[+b.dataset.slive], story: true })));
+    box.querySelectorAll('[data-splan]').forEach(b => b.addEventListener('click', () => openPreview({ post: state.posts.find(p => p.id === b.dataset.splan) })));
+  }
+
   /* ───────────── vista previa ───────────── */
 
   const pv = { slides: [], i: 0, post: null };
@@ -589,7 +635,7 @@
   function openPreview(src){
     const p = src.post, it = src.item;
     if(!p && !it) return;
-    const kind = p ? p.kind : (it.type === 'CAROUSEL_ALBUM' ? 'carousel' : (it.type === 'VIDEO' ? 'reel' : 'image'));
+    const kind = p ? p.kind : (src.story ? 'story' : (it.type === 'CAROUSEL_ALBUM' ? 'carousel' : (it.type === 'VIDEO' ? 'reel' : 'image')));
     // Si el archivo todavía está guardado (no se publicó), se ve el original; si no, la miniatura.
     const hasFiles = p && !DEMO && p.media.length && p.status !== 'published';
     pv.post = p || null; pv.i = 0; pv.kind = kind;
@@ -658,7 +704,7 @@
       image: 'Una sola foto. Si no es 3:4 (como las publis), usá “Encuadrar”.',
       carousel: 'De 2 a 10 piezas (fotos o videos) que se deslizan hacia el costado. Subilas en el orden en que van.',
       reel: 'Video vertical 9:16 en MP4. Se ve en el feed y en la pestaña de Reels.',
-      story: 'Foto o video vertical 9:16. Dura 24 horas y no lleva texto.',
+      story: 'Fotos o videos verticales 9:16. Duran 24 horas y no llevan texto. Si subís varias (hasta 10), salen como historias seguidas en el orden de la lista: arrastralas para ordenarlas.',
       video: 'Video vertical 9:16 en MP4.',
     };
     $('edKindHint').textContent = hints[$('edKind').value] || '';
@@ -775,8 +821,11 @@
 
   function renderFiles(){
     const e = state.editing; if(!e) return;
-    $('edFiles').innerHTML = e.media.map((m, i) => `<div class="es-file">
+    const many = e.media.length > 1;
+    $('edFiles').innerHTML = e.media.map((m, i) => `<div class="es-file${many && !e._locked ? ' is-drag-able' : ''}" data-fi="${i}"${many && !e._locked ? ' draggable="true"' : ''}>
+      ${many && !e._locked ? '<span class="es-file__grip" aria-hidden="true">⋮⋮</span>' : ''}
       <span class="es-file__n mono">${i + 1}</span>
+      <span class="es-file__img">${m.type !== 'video' && (m.thumb || !DEMO) && e.status !== 'published' ? `<img src="${esc(m.thumb || `${WORKER_URL}/m/${m.id}`)}" alt="" draggable="false" />` : (m.thumb ? `<img src="${esc(m.thumb)}" alt="" draggable="false" />` : '▶')}</span>
       <span class="es-file__name">${esc(m.name || m.type)}</span>
       <span class="es-file__t mono">${m.type === 'video' ? 'video' : 'foto'}${m.progress != null && m.progress < 1 ? ' · subiendo ' + Math.round(m.progress * 100) + '%' : ''}</span>
       ${e._locked ? '' : `${m.type === 'image' && (m.orig || !DEMO) ? `<button type="button" class="es-link mono" data-frame="${i}" ${m.progress != null && m.progress < 1 ? 'disabled' : ''}>Encuadrar</button>` : ''}<button type="button" class="es-link mono" data-up="${i}" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="es-link mono" data-rm="${i}">✕</button>`}
@@ -786,6 +835,22 @@
     $('edFiles').querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { e.media.splice(+b.dataset.rm, 1); refreshThumb(); renderFiles(); }));
     updateMissing();
     $('edFiles').querySelectorAll('[data-frame]').forEach(b => b.addEventListener('click', () => frameFile(+b.dataset.frame)));
+    // Arrastrar una pieza para cambiar el orden en que sale
+    let from = null;
+    $('edFiles').querySelectorAll('.es-file[draggable="true"]').forEach(row => {
+      row.addEventListener('dragstart', ev => { from = +row.dataset.fi; row.classList.add('is-drag'); ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', String(from)); });
+      row.addEventListener('dragend', () => { from = null; row.classList.remove('is-drag'); });
+      row.addEventListener('dragover', ev => { if(from == null) return; ev.preventDefault(); row.classList.add('is-over'); });
+      row.addEventListener('dragleave', () => row.classList.remove('is-over'));
+      row.addEventListener('drop', ev => {
+        if(from == null) return;
+        ev.preventDefault();
+        const to = +row.dataset.fi, moved = from; from = null;
+        if(to === moved){ row.classList.remove('is-over'); return; }
+        const [item] = e.media.splice(moved, 1); e.media.splice(to, 0, item);
+        refreshThumb(); renderFiles();
+      });
+    });
     $('edFiles').querySelectorAll('[data-up]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.up; [e.media[i-1], e.media[i]] = [e.media[i], e.media[i-1]]; refreshThumb(); renderFiles(); }));
   }
 
@@ -826,8 +891,13 @@
 
   async function refreshThumb(){
     const e = state.editing; if(!e) return;
-    if(!e.media.length) e.thumb = '';
-    else if(e.media[0].thumb) e.thumb = e.media[0].thumb;
+    if(!e.media.length){ e.thumb = ''; return; }
+    const first = e.media[0];
+    // Al reordenar una publicación ya guardada, la miniatura de la nueva primera se arma desde el Worker
+    if(!first.thumb && !DEMO){
+      try{ const b = await (await fetch(`${WORKER_URL}/m/${first.id}`)).blob(); if(b.size) first.thumb = await thumbOf(b, first.type); }catch{}
+    }
+    if(first.thumb && e.media[0] === first) e.thumb = first.thumb;
   }
 
   async function addFiles(files){
@@ -905,6 +975,10 @@
     $('freeSave').addEventListener('click', saveFree);
     $('freeCancel').addEventListener('click', exitFree);
     $('freeCopy').addEventListener('click', copyFreeOrder);
+    $('freeReset').addEventListener('click', async () => {
+      if(!confirm('¿Volver al orden que entrega Instagram? Se borra el orden guardado en el estudio.')) return;
+      try{ await api.setOrder([]); state.free = null; await refresh(); toast('Orden restablecido'); }catch(e){ toast(e.message, true); }
+    });
 
     // Guía de uso: se muestra la primera vez y se puede volver a abrir con "? Cómo se usa"
     const guide = $('guide');
@@ -963,7 +1037,7 @@
     document.addEventListener('visibilitychange', () => { if(!document.hidden && $('modal').hidden) refresh(); });
   }
 
-  window.Estudio = { api, state, esc, toast, MESES, KIND_NAME, renderAll: () => { render(); if(state.editing) renderEdNotes(); } };
+  window.Estudio = { api, state, esc, toast, MESES, KIND_NAME, STATUS_NAME, postChip, fmtLong, openPreview: id => { const p = state.posts.find(x => x.id === id); if(p) openPreview({ post: p }); }, renderAll: () => { render(); if(state.editing) renderEdNotes(); } };
   $('edNoteNew').addEventListener('click', () => {
     const e = state.editing; if(!e || !window.EstudioNotes) return;
     const d = $('edDate').value;
