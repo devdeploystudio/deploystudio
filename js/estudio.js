@@ -678,13 +678,16 @@
     const planned = state.onlyLive ? [] : state.posts.filter(p => p.platform === 'instagram' && p.kind === 'story' &&
       (p.status === 'scheduled' || p.status === 'publishing' || p.status === 'failed' || (state.drafts && (p.status === 'draft' || p.status === 'ready'))))
       .sort((a, b) => (Date.parse(a.scheduledAt) || Infinity) - (Date.parse(b.scheduledAt) || Infinity));
-    const circle = (cls, attr, thumb, label, count) => `<button type="button" class="es-story ${cls}" ${attr}>
-      <span class="es-story__ring">${thumb ? `<img src="${esc(thumb)}" alt="" referrerpolicy="no-referrer" />` : '<i></i>'}</span>
-      ${count > 1 ? `<span class="es-story__count mono">${count}</span>` : ''}<span class="es-story__label mono">${esc(label)}</span></button>`;
+    const card = (cls, attr, thumb, label, count) => `<button type="button" class="es-storycard ${cls}" ${attr}>
+      <span class="es-storycard__img">${thumb ? `<img src="${esc(thumb)}" alt="" referrerpolicy="no-referrer" />` : ''}${count > 1 ? `<span class="es-storycard__count mono">${count}</span>` : ''}</span>
+      <span class="es-storycard__label mono">${esc(label)}</span></button>`;
     const when = p => p.status === 'failed' ? 'falló' : (p.status === 'publishing' ? 'saliendo' : (p.scheduledAt ? `${fmtShort(p.scheduledAt)} ${fmtTime(p.scheduledAt)}` : 'borrador'));
-    box.innerHTML = '<button type="button" class="es-story es-story--new" id="storyNew"><span class="es-story__ring">+</span><span class="es-story__label mono">historia</span></button>' +
-      live.map((s, i) => circle('is-live', `data-slive="${i}"`, s.thumb, 'al aire', 1)).join('') +
-      planned.map(p => circle('is-plan' + (p.status === 'failed' ? ' is-failed' : ''), `data-splan="${esc(p.id)}"`, p.thumb, when(p), p.media.length)).join('');
+    box.innerHTML = '<button type="button" class="es-storycard es-storycard--new" id="storyNew"><span class="es-storycard__img">+</span><span class="es-storycard__label mono">nueva</span></button>' +
+      planned.map(p => card('is-plan' + (p.status === 'failed' ? ' is-failed' : ''), `data-splan="${esc(p.id)}"`, p.thumb, when(p), p.media.length)).join('') +
+      live.map((s, i) => card('is-live', `data-slive="${i}"`, s.thumb, 'al aire', 1)).join('');
+    // Como en Instagram: aro en la foto de perfil cuando hay una historia al aire
+    const av = $('profAvatar'); av.classList.toggle('has-story', !!live.length);
+    av.onclick = live.length ? () => openPreview({ item: live[0], story: true }) : null;
     $('storyNew').addEventListener('click', () => { openEditor(null); $('edKind').value = 'story'; $('edKind').dispatchEvent(new Event('change', { bubbles: true })); });
     box.querySelectorAll('[data-slive]').forEach(b => b.addEventListener('click', () => openPreview({ item: live[+b.dataset.slive], story: true })));
     box.querySelectorAll('[data-splan]').forEach(b => b.addEventListener('click', () => openPreview({ post: state.posts.find(p => p.id === b.dataset.splan) })));
