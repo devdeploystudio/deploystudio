@@ -544,3 +544,11 @@ textarea.es-input{resize:vertical;font-family:var(--font-sans);line-height:1.5}
 .es-ask.is-danger .es-ask__yes{background:#c0392b;border-color:#c0392b;color:#fff}
 .es-ask.is-danger .es-ask__yes:hover{background:var(--ink);border-color:var(--ink);color:#fff}
 .es-ask__btns button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* ── portada de destacada ── */
+.es-hlcover{display:flex;align-items:center;gap:16px}
+.es-hlcover__img{flex:none;width:76px;height:76px;border-radius:50%;overflow:hidden;background:var(--mist);border:1px solid var(--stone)}
+.es-hlcover__img img{width:100%;height:100%;object-fit:cover;display:block}
+.es-hlcover label{cursor:pointer}
+.es-fr__stage canvas.is-circle{border-radius:50%}
+.es-hlslide img{object-fit:contain;background:#111}

@@ -191,10 +191,18 @@
     </header>
     <div class="es-note__body">
       <label class="es-field"><span class="mono">Nombre (como en el perfil)</span><input id="hlName" class="es-input mono" maxlength="30" /></label>
+      <div class="es-field"><span class="mono">Portada (el círculo)</span>
+        <div class="es-hlcover">
+          <span class="es-hlcover__img" id="hlCoverImg"></span>
+          <label class="es-link mono"><input type="file" id="hlCoverInput" accept="image/*" hidden />Subir portada</label>
+          <button type="button" class="es-link mono" id="hlCoverAdjust" hidden>Ajustar</button>
+        </div>
+        <small class="es-hint mono">Cuadrada (por ejemplo 1080 × 1080): en el perfil se ve redonda. Si no subís una, se usa el centro de la primera historia.</small>
+      </div>
       <div class="es-field"><span class="mono">Historias</span>
         <div class="es-hlslides" id="hlSlides"></div>
         <label class="es-drop mono"><input type="file" id="hlInput" accept="image/*" multiple hidden /><b>+ Elegir imágenes</b>
-          <small>La primera es la portada: arrastrá para ordenarlas.</small></label>
+          <small>Verticales 9:16, como cualquier historia. Arrastrá para ordenarlas.</small></label>
         <small class="es-hint mono">Instagram no deja leer las destacadas, así que se cargan a mano: sacá capturas desde la app o usá los archivos originales. Esto es para verlas acá; no cambia nada en tu perfil.</small>
       </div>
       <div class="es-status mono" id="hlStatus" hidden></div>

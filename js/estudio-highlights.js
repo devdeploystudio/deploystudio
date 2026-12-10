@@ -53,7 +53,7 @@
     const h = list.find(x => x.id === id); if(!h) return;
     try{
       const d = await E().api.hlGet(id);
-      view = { id, name: h.name, slides: d.slides || [], i: 0 };
+      view = { id, name: h.name, cover: h.cover, slides: d.slides || [], i: 0 };
       $('hlView').hidden = false; document.body.classList.add('es-noscroll');
       paint();
     }catch(e){ E().toast(e.message, true); }
@@ -75,11 +75,12 @@
   /* ───────────── editor ───────────── */
 
   function edit(id, current){
-    editing = id ? { id, name: current.name, slides: current.slides.slice(), isNew: false } : { id: uid(), name: '', slides: [], isNew: true };
+    editing = id ? { id, name: current.name, cover: current.cover || '', slides: current.slides.slice(), isNew: false } : { id: uid(), name: '', cover: '', slides: [], isNew: true };
     $('hlEdTitle').textContent = id ? 'Editar destacada' : 'Nueva destacada';
     $('hlName').value = editing.name;
     $('hlDelete').hidden = !id;
     status('');
+    paintCover();
     paintSlides();
     $('hlEdit').hidden = false; document.body.classList.add('es-noscroll');
   }
@@ -90,7 +91,7 @@
   function paintSlides(){
     const box = $('hlSlides');
     box.innerHTML = editing.slides.map((s, i) => `<div class="es-hlslide" draggable="true" data-i="${i}">
-      <img src="${esc(s)}" alt="" draggable="false" />${i === 0 ? '<span class="mono">portada</span>' : ''}
+      <img src="${esc(s)}" alt="" draggable="false" />
       <button type="button" data-rm="${i}" aria-label="Quitar">✕</button></div>`).join('');
     box.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { editing.slides.splice(+b.dataset.rm, 1); paintSlides(); }));
     let from = null;
@@ -105,12 +106,38 @@
     });
   }
 
-  // Achica y recorta al centro: alcanza para verlas y pesa poco
-  function resize(src, W, H, q){
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const r = Math.max(W / src.width, H / src.height);
-    c.getContext('2d').drawImage(src, (W - src.width * r) / 2, (H - src.height * r) / 2, src.width * r, src.height * r);
-    return c.toDataURL('image/jpeg', q);
+  // Recorta al centro en un cuadrado (para la portada cuando no se eligió una)
+  function square(src){
+    const S = 240, c = document.createElement('canvas'); c.width = S; c.height = S;
+    const r = Math.max(S / src.width, S / src.height);
+    c.getContext('2d').drawImage(src, (S - src.width * r) / 2, (S - src.height * r) / 2, src.width * r, src.height * r);
+    return c.toDataURL('image/jpeg', 0.85);
+  }
+  // Achica las historias sin recortarlas: conservan su proporción
+  function fit(src){
+    const k = Math.min(1, 540 / src.width, 960 / src.height);
+    const c = document.createElement('canvas'); c.width = Math.round(src.width * k); c.height = Math.round(src.height * k);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.8);
+  }
+  const bitmap = async url => createImageBitmap(await (await fetch(url)).blob());
+
+  /* ── portada (el círculo): cuadrada, aparte de las historias ── */
+  function paintCover(){
+    $('hlCoverImg').innerHTML = editing.cover ? `<img src="${esc(editing.cover)}" alt="" />` : '';
+    $('hlCoverAdjust').hidden = !editing.coverSrc && !editing.cover;
+  }
+
+  function frameCover(blob){
+    window.EstudioFrame.open({
+      blob, kind: 'cover',
+      onError: err => status(err.message),
+      async onApply(out){
+        if(!editing) return;
+        editing.cover = square(await createImageBitmap(out)); paintCover();
+        document.body.classList.add('es-noscroll');
+      },
+    });
   }
 
   async function addImages(files){
@@ -119,7 +146,7 @@
     for(const f of files){
       if(!f.type.startsWith('image/')){ status('Solo imágenes (de un video, subí una captura).'); continue; }
       if(editing.slides.length >= MAX_SLIDES){ status(`Como máximo ${MAX_SLIDES} imágenes.`); break; }
-      try{ editing.slides.push(resize(await createImageBitmap(f), 540, 960, 0.8)); paintSlides(); }
+      try{ editing.slides.push(fit(await createImageBitmap(f))); paintSlides(); }
       catch{ status('No pude abrir ' + f.name); }
     }
     busy = false;
@@ -131,7 +158,7 @@
     if(!name) return status('Ponele un nombre.');
     if(!editing.slides.length) return status('Sumá al menos una imagen.');
     try{
-      const cover = resize(await createImageBitmap(await (await fetch(editing.slides[0])).blob()), 160, 160, 0.8);
+      const cover = editing.cover || square(await bitmap(editing.slides[0]));
       await E().api.hlSave({ id: editing.id, name, cover, slides: editing.slides });
       closeEdit(); await load(); E().toast('Destacada guardada');
     }catch(e){ status(e.message === 'No encontrado' ? 'Falta pegar el Worker nuevo en Cloudflare para poder guardar destacadas.' : e.message); }
@@ -146,15 +173,24 @@
     document.querySelectorAll('[data-hledclose]').forEach(el => el.addEventListener('click', closeEdit));
     $('hlInput').addEventListener('change', e => { addImages([...e.target.files]); e.target.value = ''; });
     $('hlForm').addEventListener('submit', submit);
+    $('hlCoverInput').addEventListener('change', e => {
+      const f = e.target.files[0]; e.target.value = '';
+      if(!f || !editing) return;
+      if(!f.type.startsWith('image/')) return status('La portada tiene que ser una imagen.');
+      editing.coverSrc = f; frameCover(f);
+    });
+    $('hlCoverAdjust').addEventListener('click', async () => {
+      if(editing) frameCover(editing.coverSrc || await (await fetch(editing.cover)).blob());
+    });
     $('hlDelete').addEventListener('click', async () => {
       if(!editing || !(await EstudioAsk({ title: '¿Borrar esta destacada?', text: 'Se borra solo del estudio. En Instagram no se toca.', ok: 'Borrar', danger: true }))) return;
       try{ await E().api.hlDel(editing.id); closeEdit(); await load(); E().toast('Destacada borrada'); }catch(e){ status(e.message); }
     });
     document.addEventListener('keydown', e => {
-      if(e.key === 'Escape'){ if(view) closeView(); else if(editing) closeEdit(); }
+      if(e.key === 'Escape' && $('frame').hidden){ if(view) closeView(); else if(editing) closeEdit(); }
       if(view && e.key === 'ArrowRight') step(1);
       if(view && e.key === 'ArrowLeft') step(-1);
-    });
+    }, true);
     load();
   }
 

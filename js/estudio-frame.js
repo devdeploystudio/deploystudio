@@ -64,10 +64,13 @@
     let img;
     try{ img = await loadImage(opts.blob); }catch(e){ opts.onError && opts.onError(e); return; }
     const tall = opts.kind === 'story' || opts.kind === 'reel';
-    st = { img, fmt: tall ? '9:16' : '3:4', mode: 'fill', zoom: 1, ox: 0, oy: 0, bg: '#FFFFFF', onApply: opts.onApply };
+    const cover = opts.kind === 'cover';
+    st = { img, fmt: cover ? '1:1' : (tall ? '9:16' : '3:4'), mode: 'fill', zoom: 1, ox: 0, oy: 0, bg: '#FFFFFF', onApply: opts.onApply };
     $('frFormat').innerHTML = Object.entries(FORMATS).map(([k, v]) => `<option value="${k}"${k === st.fmt ? ' selected' : ''}>${v[2]}</option>`).join('');
     $('frBgs').innerHTML = BGS.map(([c, n], i) => `<button type="button" class="es-sw${i === 0 ? ' is-on' : ''}" data-bg="${c}" style="background:${c}" title="${n}" aria-label="Fondo ${n}"></button>`).join('');
     $('frZoom').value = 1;
+    $('frFormat').closest('.es-field').hidden = cover;
+    $('frCanvas').classList.toggle('is-circle', cover);
     document.querySelectorAll('[data-frmode]').forEach(b => b.classList.toggle('is-on', b.dataset.frmode === 'fill'));
     $('frame').hidden = false; document.body.classList.add('es-noscroll');
     draw();
