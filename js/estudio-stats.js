@@ -336,7 +336,7 @@
     if(a) a.addEventListener('change', onCmp); if(b) b.addEventListener('change', onCmp);
 
     r.querySelectorAll('[data-delsnap]').forEach(btn => btn.addEventListener('click', async () => {
-      if(!confirm('¿Borrar este corte? No se puede deshacer.')) return;
+      if(!(await EstudioAsk({ title: '¿Borrar este corte de seguidores?', text: 'No se puede deshacer.', ok: 'Borrar', danger: true }))) return;
       try{ await E().api.flDel(btn.dataset.delsnap); S.cache = {}; await load(); paint(); }catch(e){ E().toast(e.message, true); }
     }));
 

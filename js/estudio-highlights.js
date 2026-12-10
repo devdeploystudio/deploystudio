@@ -147,7 +147,7 @@
     $('hlInput').addEventListener('change', e => { addImages([...e.target.files]); e.target.value = ''; });
     $('hlForm').addEventListener('submit', submit);
     $('hlDelete').addEventListener('click', async () => {
-      if(!editing || !confirm('¿Borrar esta destacada del estudio? En Instagram no se toca.')) return;
+      if(!editing || !(await EstudioAsk({ title: '¿Borrar esta destacada?', text: 'Se borra solo del estudio. En Instagram no se toca.', ok: 'Borrar', danger: true }))) return;
       try{ await E().api.hlDel(editing.id); closeEdit(); await load(); E().toast('Destacada borrada'); }catch(e){ status(e.message); }
     });
     document.addEventListener('keydown', e => {

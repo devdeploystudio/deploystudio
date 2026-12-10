@@ -524,3 +524,23 @@ textarea.es-input{resize:vertical;font-family:var(--font-sans);line-height:1.5}
 .es-storycard__label{font-size:10.5px;color:#666;line-height:1.35}
 .es-profile__avatar.has-story{outline:3px solid var(--lime);outline-offset:2px;cursor:pointer}
 .es-stories--hl{padding-top:4px}
+
+/* ── cartel de confirmación propio ── */
+.es-ask{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:20px}
+.es-ask__back{position:absolute;inset:0;background:rgba(13,13,13,.55)}
+.es-ask__box{position:relative;width:min(400px,100%);background:var(--paper);border-top:4px solid var(--lime);padding:24px 26px 22px;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:es-ask .18s var(--ease)}
+@keyframes es-ask{from{opacity:0;transform:translateY(10px) scale(.98)}}
+.es-ask__brand{display:block;font-size:12px;font-weight:700;margin-bottom:14px}
+.es-ask__brand i{font-style:normal;color:#6bbb00}
+.es-ask__box h2{font-size:22px;letter-spacing:-.02em;line-height:1.2}
+.es-ask__box p{font-size:14px;line-height:1.55;color:#444;margin-top:10px;white-space:pre-line}
+.es-ask__btns{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;flex-wrap:wrap}
+.es-ask__btns button{font:inherit;font-family:var(--font-mono);font-size:13px;padding:11px 18px;border-radius:var(--r);cursor:pointer}
+.es-ask__no{background:transparent;border:1px solid var(--stone);color:var(--ink)}
+.es-ask__no:hover{border-color:var(--ink)}
+.es-ask__yes{background:var(--lime);border:1px solid var(--lime);color:var(--ink);font-weight:700}
+.es-ask__yes:hover{background:var(--ink);border-color:var(--ink);color:var(--lime)}
+.es-ask.is-danger .es-ask__box{border-top-color:#e5533d}
+.es-ask.is-danger .es-ask__yes{background:#c0392b;border-color:#c0392b;color:#fff}
+.es-ask.is-danger .es-ask__yes:hover{background:var(--ink);border-color:var(--ink);color:#fff}
+.es-ask__btns button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}

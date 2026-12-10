@@ -130,7 +130,7 @@
   }
 
   async function remove(){
-    if(!editing || editing.isNew || !confirm('¿Borrar esta nota?')) return;
+    if(!editing || editing.isNew || !(await EstudioAsk({ title: '¿Borrar esta nota?', ok: 'Borrar', danger: true }))) return;
     try{
       await E().api.noteDel(editing.id);
       E().state.notes = notes().filter(n => n.id !== editing.id);

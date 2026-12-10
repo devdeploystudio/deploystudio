@@ -505,7 +505,7 @@
     const partes = [];
     if(ch.length) partes.push(`Se intercambian las fechas de ${ch.length} publicaciones programadas.`);
     if(pl.liveMoved) partes.push('El nuevo orden de lo publicado queda guardado en el estudio. En Instagram no cambia.');
-    if(!confirm(partes.join('\n\n') + '\n\n¿Guardar?')) return;
+    if(!(await EstudioAsk({ title: '¿Guardar el nuevo orden?', text: partes.join('\n\n'), ok: 'Guardar' }))) return;
     $('freeSave').disabled = true;
     try{
       // Se comprueba que nada haya cambiado mientras se probaba el orden
@@ -843,8 +843,8 @@
     $('modal').hidden = false; document.body.classList.add('es-noscroll');
   }
 
-  function closeEditor(){
-    if(state.busy && !confirm('Se está subiendo un archivo. ¿Cerrar igual?')) return;
+  async function closeEditor(){
+    if(state.busy && !(await EstudioAsk({ title: 'Se está subiendo un archivo', text: 'Si cerrás ahora, puede quedar sin subir.', ok: 'Cerrar igual', danger: true }))) return;
     $('modal').hidden = true; document.body.classList.remove('es-noscroll'); state.editing = null;
   }
 
@@ -1065,7 +1065,7 @@
     $('freeCancel').addEventListener('click', exitFree);
     $('freeCopy').addEventListener('click', copyFreeOrder);
     $('freeReset').addEventListener('click', async () => {
-      if(!confirm('¿Volver al orden que entrega Instagram? Se borra el orden guardado en el estudio.')) return;
+      if(!(await EstudioAsk({ title: '¿Volver al orden de Instagram?', text: 'Se borra el orden guardado en el estudio.', ok: 'Restablecer', danger: true }))) return;
       try{ await storeOrder([], rawPins()); state.free = null; await refresh(); toast('Orden restablecido'); }catch(e){ toast(e.message, true); }
     });
 
@@ -1112,9 +1112,9 @@
 
     $('editor').addEventListener('submit', e => { e.preventDefault(); submit('scheduled'); });
     $('edDraft').addEventListener('click', () => submit('draft'));
-    $('edNow').addEventListener('click', () => { if(confirm('¿Publicar ahora mismo?')) submit('now'); });
+    $('edNow').addEventListener('click', async () => { if(await EstudioAsk({ title: '¿Publicar ahora mismo?', text: 'Sale en Instagram en menos de un minuto.', ok: 'Publicar ahora' })) submit('now'); });
     $('edDelete').addEventListener('click', async () => {
-      const e = state.editing; if(!e || !confirm('¿Eliminar esta publicación? No se puede deshacer.')) return;
+      const e = state.editing; if(!e || !(await EstudioAsk({ title: '¿Eliminar esta publicación?', text: 'No se puede deshacer.', ok: 'Eliminar', danger: true }))) return;
       try{ if(!e.isNew) await api.del(e.id); closeEditor(); await refresh(); toast('Eliminada'); }catch(err){ setStatus(err.message, true); }
     });
 
