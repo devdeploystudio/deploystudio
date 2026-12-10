@@ -520,6 +520,27 @@ async function saveNote(env, input) {
   return note;
 }
 
+/* ───────────── destacadas del perfil (cargadas a mano: la API no las entrega) ───────────── */
+
+const isImg = (s, max) => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(s) && s.length < max;
+async function saveHighlight(env, input) {
+  const id = String(input.id || '');
+  if (!ID_RE.test(id)) throw new Error('id inválido');
+  const name = String(input.name || '').trim().slice(0, 30);
+  if (!name) throw new Error('Falta el nombre');
+  const slides = (Array.isArray(input.slides) ? input.slides : []).filter(s => isImg(s, 200000)).slice(0, 30);
+  if (!slides.length) throw new Error('Sumá al menos una imagen');
+  const list = await kvJson(env, 'highlights', []);
+  const item = { id, name, cover: isImg(input.cover, 60000) ? input.cover : '', count: slides.length };
+  const i = list.findIndex(h => h.id === id);
+  if (i >= 0) list[i] = item;
+  else if (list.length >= 30) throw new Error('Como máximo 30 destacadas');
+  else list.push(item);
+  await kvPut(env, 'hl:' + id, { slides });
+  await kvPut(env, 'highlights', list);
+  return item;
+}
+
 /* ───────────── el motor: publica lo que llegó a su hora ───────────── */
 
 async function advance(env, post) {
@@ -706,6 +727,24 @@ export default {
       if (parts[0] === 'media' && parts[1] && parts[2] != null && request.method === 'PUT') {
         const ok = await putChunk(env, parts[1], parseInt(parts[2], 10), request);
         return json(ok ? { ok: true } : { error: 'Pedazo inválido o demasiado grande' }, ok ? 200 : 400, headers);
+      }
+
+      if (path === '/highlights' && request.method === 'GET') return json({ list: await kvJson(env, 'highlights', []) }, 200, headers);
+      if (path === '/highlight' && request.method === 'POST') return json({ ok: true, item: await saveHighlight(env, await request.json()) }, 200, headers);
+      if (path === '/highlights/order' && request.method === 'POST') {
+        const ids = (await request.json()).ids || [];
+        const list = await kvJson(env, 'highlights', []);
+        const pos = id => { const i = ids.indexOf(id); return i < 0 ? 999 : i; };
+        await kvPut(env, 'highlights', list.sort((a, b) => pos(a.id) - pos(b.id)));
+        return json({ ok: true }, 200, headers);
+      }
+      if (parts[0] === 'highlight' && parts[1] && ID_RE.test(parts[1])) {
+        if (request.method === 'GET') return json(await kvJson(env, 'hl:' + parts[1], { slides: [] }), 200, headers);
+        if (request.method === 'DELETE') {
+          await env.ESTUDIO.delete('hl:' + parts[1]);
+          await kvPut(env, 'highlights', (await kvJson(env, 'highlights', [])).filter(h => h.id !== parts[1]));
+          return json({ ok: true }, 200, headers);
+        }
       }
 
       if (path === '/notes' && request.method === 'GET') return json({ notes: await kvJson(env, 'notes', []) }, 200, headers);

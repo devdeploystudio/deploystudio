@@ -98,6 +98,11 @@
     flGet: id => call('GET', '/followers/' + id),
     flSave: snap => call('POST', '/followers', snap),
     flDel: id => call('DELETE', '/followers/' + id),
+    hlList: () => call('GET', '/highlights'),
+    hlGet: id => call('GET', '/highlight/' + id),
+    hlSave: h => call('POST', '/highlight', h),
+    hlDel: id => call('DELETE', '/highlight/' + id),
+    hlOrder: ids => call('POST', '/highlights/order', { ids }),
     notes: () => call('GET', '/notes'),
     noteSave: note => call('POST', '/note', { note }),
     noteDel: id => call('DELETE', '/note/' + id),
@@ -160,6 +165,11 @@
         s.sort((a, b) => a.at.localeCompare(b.at)); localStorage.setItem('estDemoFl', JSON.stringify(s));
         return { ok: true, snapshot: { id } };
       },
+      async hlList(){ return { list: JSON.parse(localStorage.getItem('estDemoHl') || '[]').map(h => ({ id: h.id, name: h.name, cover: h.cover, count: h.slides.length })) }; },
+      async hlGet(id){ return JSON.parse(localStorage.getItem('estDemoHl') || '[]').find(h => h.id === id) || { slides: [] }; },
+      async hlSave(h){ const l = JSON.parse(localStorage.getItem('estDemoHl') || '[]'); const i = l.findIndex(x => x.id === h.id); if(i >= 0) l[i] = h; else l.push(h); localStorage.setItem('estDemoHl', JSON.stringify(l)); return { ok: true }; },
+      async hlDel(id){ localStorage.setItem('estDemoHl', JSON.stringify(JSON.parse(localStorage.getItem('estDemoHl') || '[]').filter(x => x.id !== id))); return { ok: true }; },
+      async hlOrder(ids){ const l = JSON.parse(localStorage.getItem('estDemoHl') || '[]'); localStorage.setItem('estDemoHl', JSON.stringify(ids.map(i => l.find(x => x.id === i)).filter(Boolean))); return { ok: true }; },
       async notes(){
         const t = n => new Date(Date.now() - n * 36e5).getTime();
         const stored = localStorage.getItem('estDemoNotes');
@@ -242,9 +252,18 @@
   // (las programadas y las ya publicadas que trae Instagram).
   // Publicadas en el orden en que se ven. Instagram no informa si se reordenó la cuadrícula,
   // así que se respeta el orden guardado desde "Orden libre"; las nuevas van arriba.
+  // En la misma lista se guardan el orden y las fijadas ("pin_<id>")
+  const rawPins = () => (state.feed.order || []).filter(x => x.indexOf('pin_') === 0).map(x => x.slice(4));
+  const savedOrder = () => (state.feed.order || []).filter(x => x.indexOf('pin_') !== 0);
+  const pinIds = () => rawPins().filter(id => state.feed.items.some(i => i.id === id)).slice(0, 3);
+  async function storeOrder(order, pins){
+    const list = pins.map(id => 'pin_' + id).concat(order);
+    await api.setOrder(list); state.feed.order = list;
+  }
+
   function orderedItems(){
     const items = state.feed.items.slice();
-    const order = state.feed.order || [];
+    const order = savedOrder();
     if(!order.length) return items;
     const pos = new Map(order.map((id, i) => [id, i]));
     return items.filter(i => !pos.has(i.id)).concat(items.filter(i => pos.has(i.id)).sort((a, b) => pos.get(a.id) - pos.get(b.id)));
@@ -263,9 +282,13 @@
       up.forEach(p => tiles.push({ key: p.id, kind: p.status === 'published' ? 'live' : 'plan', post: p, thumb: p.thumb, type: p.kind,
         movable: p.status === 'scheduled' && !!p.scheduledAt }));
     }
-    orderedItems().forEach(i => {
-      tiles.push({ key: 'ig:' + i.id, kind: 'live', item: i, thumb: i.thumb, movable: true,
-        type: i.type === 'CAROUSEL_ALBUM' ? 'carousel' : (i.type === 'VIDEO' ? 'reel' : 'image') });
+    const pins = pinIds();
+    const liveTile = (i, pinned) => ({ key: 'ig:' + i.id, kind: 'live', item: i, thumb: i.thumb, movable: !pinned, pinned,
+      type: i.type === 'CAROUSEL_ALBUM' ? 'carousel' : (i.type === 'VIDEO' ? 'reel' : 'image') });
+    // Las fijadas quedan siempre arriba, como en el perfil
+    tiles.unshift(...pins.map(id => liveTile(state.feed.items.find(i => i.id === id), true)));
+    orderedItems().filter(i => pins.indexOf(i.id) < 0).forEach(i => {
+      tiles.push(liveTile(i, false));
     });
     return tiles;
   }
@@ -293,6 +316,8 @@
     img.onerror = () => { img.onerror = null; img.src = FALLBACK_AVATAR; };
     img.src = avatarUrl();
   }
+
+  const PIN_ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 3l6 6-2 1-3 3-.5 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5-.5 3-3z"/></svg>';
 
   const ICON = {
     carousel: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4h12a1 1 0 011 1v12h-2V6H7V4zM4 7h11a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1z"/></svg>',
@@ -356,6 +381,7 @@
       return `<div class="${cls.join(' ')}" data-i="${i}" data-key="${esc(t.key)}"${p ? ` data-id="${esc(p.id)}"` : ''}${drag}>
         ${img}
         ${ICON[t.type] ? `<span class="es-tile__icon">${ICON[t.type]}</span>` : ''}
+        ${t.pinned ? '<span class="es-tile__pin" title="Fijada">' + PIN_ICON + '</span>' : ''}
         ${tagTxt ? `<span class="es-tile__tag mono">${esc(tagTxt)}</span>` : ''}
       </div>`;
     }).join('') || '<p class="es-empty mono">Todavía no hay nada para mostrar.</p>';
@@ -457,7 +483,7 @@
     $('freeInfo').innerHTML = h;
     $('freeSave').disabled = !n && !pl.liveMoved;
     $('freeSave').textContent = 'Guardar';
-    $('freeReset').hidden = !(state.feed.order || []).length;
+    $('freeReset').hidden = !savedOrder().length;
     $('freeCopy').hidden = !pl.moved;
   }
 
@@ -490,7 +516,11 @@
       }
       const byId = Object.fromEntries(fresh.map(p => [p.id, p]));
       for(const c of ch) await api.save(Object.assign(clientPost(byId[c.id]), { scheduledAt: c.to }));
-      if(pl.liveMoved) await api.setOrder(liveIds);
+      if(pl.liveMoved){
+        // las fijadas conservan su lugar en el orden, para cuando se desfijen
+        const fixed = pinIds(); let n = 0;
+        await storeOrder(orderedItems().map(i => fixed.indexOf(i.id) >= 0 ? i.id : liveIds[n++]), rawPins());
+      }
       state.free = null;
       toast('Orden guardado');
     }catch(e){ toast(e.message, true); state.free = null; }
@@ -699,8 +729,32 @@
       </div>`;
     paintAvatar($('pvAvatar'));
     $('pvEdit').hidden = !(p && p.status !== 'published' && p.status !== 'publishing');
+    const igId = src.story ? null : (it ? it.id : (p && p.status === 'published' ? p.igMediaId : null));
+    pv.igId = igId && state.feed.items.some(i => i.id === igId) ? igId : null;
+    paintPinButton();
     paintSlide();
     $('preview').hidden = false; document.body.classList.add('es-noscroll');
+  }
+
+  function paintPinButton(){
+    const b = $('pvPin');
+    b.hidden = !pv.igId;
+    if(pv.igId) b.textContent = pinIds().indexOf(pv.igId) >= 0 ? 'Quitar fijada' : 'Fijar';
+  }
+
+  async function togglePin(){
+    const id = pv.igId; if(!id) return;
+    let pins = rawPins().filter(x => state.feed.items.some(i => i.id === x));
+    const was = pins.indexOf(id) >= 0;
+    if(!was && pins.length >= 3){ toast('Instagram deja fijar hasta 3. Quitá una primero.', true); return; }
+    pins = was ? pins.filter(x => x !== id) : [id].concat(pins);
+    $('pvPin').disabled = true;
+    try{
+      await storeOrder(savedOrder(), pins);
+      render(); paintPinButton();
+      toast(was ? 'Ya no está fijada en el estudio' : 'Fijada en el estudio. Acordate de fijarla también en Instagram.');
+    }catch(e){ toast(e.message, true); }
+    $('pvPin').disabled = false;
   }
 
   function paintSlide(){
@@ -1009,7 +1063,7 @@
     $('freeCopy').addEventListener('click', copyFreeOrder);
     $('freeReset').addEventListener('click', async () => {
       if(!confirm('¿Volver al orden que entrega Instagram? Se borra el orden guardado en el estudio.')) return;
-      try{ await api.setOrder([]); state.free = null; await refresh(); toast('Orden restablecido'); }catch(e){ toast(e.message, true); }
+      try{ await storeOrder([], rawPins()); state.free = null; await refresh(); toast('Orden restablecido'); }catch(e){ toast(e.message, true); }
     });
 
     // Guía de uso: se muestra la primera vez y se puede volver a abrir con "? Cómo se usa"
@@ -1030,6 +1084,7 @@
 
     document.querySelectorAll('[data-pclose]').forEach(el => el.addEventListener('click', closePreview));
     $('pvEdit').addEventListener('click', () => { const id = pv.post && pv.post.id; closePreview(); if(id) openEditor(id); });
+    $('pvPin').addEventListener('click', togglePin);
     document.querySelectorAll('[data-close]').forEach(el => el.addEventListener('click', closeEditor));
     document.addEventListener('keydown', e => {
       if(e.key === 'Escape'){ if(!$('frame').hidden) return; if(!$('modal').hidden) closeEditor(); else if(!$('preview').hidden) closePreview(); }

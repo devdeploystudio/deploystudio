@@ -91,6 +91,7 @@
           </div>
         </div>
         <div class="es-stories" id="stories"></div>
+        <div class="es-stories es-stories--hl" id="highlights"></div>
         <div class="es-grid" id="grid"><p class="es-empty mono"><span class="es-spin" aria-hidden="true"></span> Cargando el feed…</p></div>
         <p class="es-grid__hint mono" id="gridHint"></p>
       </div>
@@ -157,6 +158,49 @@
       <div class="es-list" id="listBox"></div>
     </section>
   </main>
+</div>
+
+<!-- Destacada: visor -->
+<div class="es-modal es-modal--center es-modal--top" id="hlView" hidden>
+  <div class="es-modal__back" data-hlclose></div>
+  <div class="es-hlview" role="dialog" aria-label="Destacada">
+    <div class="es-hlview__bars" id="hlBars"></div>
+    <header class="es-hlview__head"><b id="hlTitle"></b><span class="es-spacer"></span>
+      <button type="button" class="es-pv__edit mono" id="hlEditBtn">✎ Editar</button>
+      <button type="button" class="es-link mono" data-hlclose>cerrar ✕</button></header>
+    <div class="es-hlview__stage">
+      <img id="hlImg" alt="" />
+      <button type="button" class="es-pv__nav es-pv__nav--prev" id="hlPrev" aria-label="Anterior">‹</button>
+      <button type="button" class="es-pv__nav es-pv__nav--next" id="hlNext" aria-label="Siguiente">›</button>
+    </div>
+  </div>
+</div>
+
+<!-- Destacada: editor -->
+<div class="es-modal es-modal--center es-modal--top" id="hlEdit" hidden>
+  <div class="es-modal__back" data-hledclose></div>
+  <form class="es-fr es-note" id="hlForm" autocomplete="off">
+    <header class="es-pv__head">
+      <span class="es-pv__label mono" id="hlEdTitle">Nueva destacada</span>
+      <span class="es-spacer"></span>
+      <button type="button" class="es-link mono" data-hledclose>cerrar ✕</button>
+    </header>
+    <div class="es-note__body">
+      <label class="es-field"><span class="mono">Nombre (como en el perfil)</span><input id="hlName" class="es-input mono" maxlength="30" /></label>
+      <div class="es-field"><span class="mono">Historias</span>
+        <div class="es-hlslides" id="hlSlides"></div>
+        <label class="es-drop mono"><input type="file" id="hlInput" accept="image/*" multiple hidden /><b>+ Elegir imágenes</b>
+          <small>La primera es la portada: arrastrá para ordenarlas.</small></label>
+        <small class="es-hint mono">Instagram no deja leer las destacadas, así que se cargan a mano: sacá capturas desde la app o usá los archivos originales. Esto es para verlas acá; no cambia nada en tu perfil.</small>
+      </div>
+      <div class="es-status mono" id="hlStatus" hidden></div>
+    </div>
+    <footer class="es-modal__foot">
+      <button type="button" class="es-link es-link--danger mono" id="hlDelete">Borrar</button>
+      <span class="es-spacer"></span>
+      <button type="submit" class="btn btn--lime">Guardar</button>
+    </footer>
+  </form>
 </div>
 
 <!-- Nota -->
@@ -237,6 +281,7 @@
     <header class="es-pv__head">
       <span class="es-pv__label mono">Vista previa</span>
       <span class="es-spacer"></span>
+      <button type="button" class="es-link mono" id="pvPin" hidden>Fijar</button>
       <button type="button" class="es-pv__edit mono" id="pvEdit">✎ Editar</button>
       <button type="button" class="es-link mono" data-pclose>cerrar ✕</button>
     </header>
@@ -320,6 +365,7 @@
 <script src="../js/estudio-stats.js"></script>
 <script src="../js/estudio-frame.js"></script>
 <script src="../js/estudio-notes.js"></script>
+<script src="../js/estudio-highlights.js"></script>
 <script>
   (function(){
     var cursors = document.querySelectorAll('[data-cursor]');
