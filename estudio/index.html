@@ -21,6 +21,7 @@
 <body class="es">
 
 <div class="es-app">
+  <div class="es-loadbar" id="loadbar" role="progressbar" aria-label="Cargando" hidden></div>
   <header class="es-header">
     <a href="/" class="logo" aria-label="deploy - inicio">
       <span class="logo__slash">/</span><span class="logo__word">deploy</span><span class="logo__cursor" data-cursor>_</span>
@@ -90,7 +91,7 @@
           </div>
         </div>
         <div class="es-stories" id="stories"></div>
-        <div class="es-grid" id="grid"></div>
+        <div class="es-grid" id="grid"><p class="es-empty mono"><span class="es-spin" aria-hidden="true"></span> Cargando el feed…</p></div>
         <p class="es-grid__hint mono" id="gridHint"></p>
       </div>
 

@@ -207,6 +207,28 @@
     }catch(e){ if(e.message !== 'Sesión vencida') toast('No pudimos conectar: ' + e.message, true); }
   }
 
+  // Barra y botón de "cargando" mientras se trae algo
+  function setLoading(on){
+    $('loadbar').hidden = !on;
+    const b = $('syncBtn'); b.disabled = on; b.classList.toggle('is-loading', on);
+    b.innerHTML = on ? '<span class="es-spin" aria-hidden="true"></span> Actualizando…' : '↻ Actualizar';
+    $('viewFeed').classList.toggle('is-loading', on);
+  }
+
+  async function syncNow(){
+    setLoading(true);
+    try{
+      if(state.view === 'stats' && window.EstudioStats) await window.EstudioStats.refresh();
+      else {
+        const res = await api.sync();
+        await refresh();
+        if(res && res.ok === false) toast('Instagram no respondió: ' + (res.error || 'probá de nuevo'), true);
+        else toast('Feed actualizado');
+      }
+    }catch(e){ toast(e.message, true); }
+    finally{ setLoading(false); }
+  }
+
   function toast(msg, err){
     let t = $('toast');
     if(!t){ t = document.createElement('div'); t.id = 'toast'; t.className = 'es-toast mono'; document.body.appendChild(t); }
@@ -348,8 +370,8 @@
     setupDrag(grid);
 
     $('gridHint').textContent = state.free
-      ? 'Arrastrá cualquier publicación sobre otra para intercambiarlas. Al guardar cambian las fechas de las programadas y el orden de lo publicado (solo en el estudio).'
-      : (planned ? 'Borde lima = programada. ' : '') + 'Si reordenaste la cuadrícula en Instagram, acomodala igual con “Orden libre” y guardá.';
+      ? 'Publicadas: arrastrá una y se mete en ese lugar, como en Instagram. Programadas: se intercambian y cambian sus fechas.'
+      : (planned ? 'Borde lima = programada. ' : '') + 'Instagram no informa si reordenaste la cuadrícula: acomodala igual con “Orden libre” y guardá. El estudio la recuerda.';
     renderFreeBar();
     renderStories();
 
@@ -426,7 +448,7 @@
     if(!state.free) return;
     const pl = freePlan(), n = pl.changes.length;
     let h;
-    if(!pl.moved) h = '<b>Orden libre.</b> Arrastrá cualquier publicación sobre otra, programada o ya publicada, para probar cómo quedaría el feed. Nada se guarda hasta que aprietes “Guardar”.';
+    if(!pl.moved) h = '<b>Orden libre.</b> Arrastrá para dejar el feed como en tu perfil o para probar cómo quedaría. Entre publicadas se inserta; con una programada se intercambian. Nada se guarda hasta que aprietes “Guardar”.';
     else {
       h = `<b>${pl.moved} ${pl.moved === 1 ? 'pieza cambió' : 'piezas cambiaron'} de lugar.</b> ` +
         (n ? `Al guardar, ${n} programadas cambian de fecha.` : 'Ninguna programada cambia de fecha.');
@@ -491,7 +513,17 @@
         if(!state.free || !A || A === B) return;
         const ia = state.free.order.indexOf(A), ib = state.free.order.indexOf(B);
         if(ia < 0 || ib < 0) return;
-        [state.free.order[ia], state.free.order[ib]] = [state.free.order[ib], state.free.order[ia]];
+        const f = state.free;
+        if(!f.sched.has(A) && !f.sched.has(B)){
+          // Entre publicadas: se mueve e inserta, como en Instagram (las demás se corren)
+          const live = f.order.filter(k => !f.sched.has(k));
+          const from_ = live.indexOf(A), to = live.indexOf(B);
+          live.splice(from_, 1); live.splice(to, 0, A);
+          let n = 0; f.order = f.order.map(k => f.sched.has(k) ? k : live[n++]);
+        } else {
+          // Si hay una programada de por medio, se intercambian (y con ellas sus fechas)
+          [f.order[ia], f.order[ib]] = [f.order[ib], f.order[ia]];
+        }
         renderFeed();
       });
     });
@@ -885,7 +917,7 @@
     const k = Math.min(1, 1440 / img.naturalWidth);
     const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
     const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
-    const out = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95));
+    const out = await new Promise(r => c.toBlob(r, 'image/jpeg', 1));
     return { blob: out, name: name.replace(/\.[^.]+$/, '') + '.jpg' };
   }
 
@@ -990,7 +1022,7 @@
     });
     $('optDrafts').addEventListener('change', e => { state.drafts = e.target.checked; render(); });
     $('optOnlyLive').addEventListener('change', e => { state.onlyLive = e.target.checked; render(); });
-    $('syncBtn').addEventListener('click', async () => { if(state.view === 'stats' && window.EstudioStats){ window.EstudioStats.refresh(); return; } try{ await api.sync(); await refresh(); toast('Feed actualizado'); }catch(e){ toast(e.message, true); } });
+    $('syncBtn').addEventListener('click', syncNow);
 
     $('calPrev').addEventListener('click', () => { state.cal = new Date(state.cal.getFullYear(), state.cal.getMonth() - 1, 1); renderCal(); });
     $('calNext').addEventListener('click', () => { state.cal = new Date(state.cal.getFullYear(), state.cal.getMonth() + 1, 1); renderCal(); });
@@ -1032,7 +1064,8 @@
     if(qs.get('tiktok') === 'ok') toast('TikTok conectado');
     if(qs.get('tiktok') === 'error') toast('No se pudo conectar TikTok', true);
 
-    refresh();
+    setLoading(true);
+    refresh().finally(() => setLoading(false));
     setInterval(() => { if(!document.hidden && $('modal').hidden && $('preview').hidden) refresh(); }, 30000);
     document.addEventListener('visibilitychange', () => { if(!document.hidden && $('modal').hidden) refresh(); });
   }

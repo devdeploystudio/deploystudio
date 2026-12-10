@@ -105,7 +105,7 @@
       const [W, H] = FORMATS[st.fmt];
       const out = document.createElement('canvas'); out.width = W; out.height = H;
       render(out.getContext('2d'), 1, W, H);
-      const blob = await new Promise(r => out.toBlob(r, 'image/jpeg', 0.95));
+      const blob = await new Promise(r => out.toBlob(r, 'image/jpeg', 1));
       const cb = st.onApply, info = { w: W, h: H, fmt: st.fmt };
       close();
       cb && cb(blob, info);

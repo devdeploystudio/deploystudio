@@ -47,7 +47,7 @@
   }
 
   async function refresh(){
-    try{ await E().api.statsRefresh(); E().toast('Pidiendo métricas nuevas a Instagram. Tardan unos minutos.'); setTimeout(open, 4000); }
+    try{ await E().api.statsRefresh(); E().toast('Pidiendo métricas nuevas a Instagram. Tardan unos minutos.'); await new Promise(r => setTimeout(r, 4000)); await open(); }
     catch(e){ E().toast(e.message, true); }
   }
 
