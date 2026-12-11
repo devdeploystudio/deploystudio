@@ -166,12 +166,22 @@ function cleanPost(p) {
   };
 }
 
+// Antes de programar o publicar: todas las piezas tienen que estar guardadas enteras
+async function assertMedia(env, post) {
+  for (let i = 0; i < post.media.length; i++) {
+    if (!(await kvJson(env, `media:${post.media[i].id}:meta`, null))) {
+      throw new Error(`La pieza ${i + 1} (${post.media[i].name || 'sin nombre'}) no está subida. Volvé a subirla: no se publica nada hasta que estén todas.`);
+    }
+  }
+}
+
 async function upsertPost(env, input) {
   const post = cleanPost(input);
   if (!ID_RE.test(post.id)) throw new Error('id inválido');
   if (post.status === 'scheduled') {
     if (!post.scheduledAt) throw new Error('Falta la fecha para programar');
     if (!post.media.length) throw new Error('Falta subir el archivo para programar');
+    await assertMedia(env, post);
   }
   const plan = await getPlan(env);
   const i = plan.posts.findIndex(x => x.id === post.id);
@@ -543,22 +553,50 @@ async function saveHighlight(env, input) {
 
 /* ───────────── el motor: publica lo que llegó a su hora ───────────── */
 
+// Varias historias: primero se preparan TODAS en Instagram y recién cuando todas están listas se
+// publican, en orden. Si una falla antes, no sale ninguna.
+async function advanceStories(env, post) {
+  const done = post.storyIndex || 0, total = post.media.length;
+  if (!post.ig) {
+    const ids = [];
+    for (let i = done; i < total; i++) {
+      try { ids.push((await igCreate(env, { ...post, media: [post.media[i]] })).creationId); }
+      catch (e) { throw new Error(`Falló la pieza ${i + 1} de ${total}: ${e.message}. ${done ? '' : 'No se publicó ninguna.'}`); }
+    }
+    post.ig = { ids };
+    return;
+  }
+  const first = total - post.ig.ids.length;
+  for (let k = 0; k < post.ig.ids.length; k++) {
+    const st = await igCall(env, post.ig.ids[k], { fields: 'status_code,status' });
+    if (st.status_code === 'ERROR' || st.status_code === 'EXPIRED') {
+      throw new Error(`Instagram no pudo procesar la pieza ${first + k + 1} de ${total}: ${st.status || st.status_code}. ${done ? '' : 'No se publicó ninguna.'}`);
+    }
+    if (st.status_code !== 'FINISHED') return;
+  }
+  let pub;
+  while (post.ig.ids.length) {
+    try { pub = await igCall(env, `${env.IG_USER_ID}/media_publish`, { creation_id: post.ig.ids[0] }, 'POST'); }
+    catch (e) { throw new Error(`Salieron ${post.storyIndex || 0} de ${total} historias y falló el resto: ${e.message}`); }
+    post.ig.ids.shift();
+    post.storyIndex = (post.storyIndex || 0) + 1;
+  }
+  post.igMediaId = pub.id;
+  post.status = 'published'; post.publishedAt = new Date().toISOString();
+}
+
 async function advance(env, post) {
   if (post.platform === 'instagram') {
     // Una historia con varias piezas sale como varias historias seguidas, en el orden de la lista.
     // storyIndex recuerda cuántas ya salieron, para no repetirlas si hay que reintentar.
     const multiStory = post.kind === 'story' && post.media.length > 1;
-    const index = multiStory ? (post.storyIndex || 0) : 0;
-    if (!post.ig) { post.ig = await igCreate(env, multiStory ? { ...post, media: [post.media[index]] } : post); return; }
+    if (!post.ig) await assertMedia(env, { media: post.media.slice(post.storyIndex || 0) });
+    if (multiStory) return advanceStories(env, post);
+    if (!post.ig) { post.ig = await igCreate(env, post); return; }
     const st = await igCall(env, post.ig.creationId, { fields: 'status_code,status' });
     if (st.status_code === 'ERROR' || st.status_code === 'EXPIRED') throw new Error('Instagram no pudo procesar el archivo: ' + (st.status || st.status_code));
     if (st.status_code !== 'FINISHED') return; // sigue procesando, se vuelve a mirar en el próximo minuto
     const pub = await igCall(env, `${env.IG_USER_ID}/media_publish`, { creation_id: post.ig.creationId }, 'POST');
-    if (multiStory) {
-      post.storyIndex = index + 1;
-      delete post.ig;
-      if (post.storyIndex < post.media.length) return; // falta la siguiente
-    }
     post.igMediaId = pub.id;
     try { post.permalink = (await igCall(env, pub.id, { fields: 'permalink' })).permalink; } catch {}
     post.status = 'published'; post.publishedAt = new Date().toISOString();

@@ -28,7 +28,8 @@
   function missingOf(p, forNow){
     const req = [], rec = [];
     const media = p.media || [];
-    if(!media.length) req.push({ k: 'media', msg: 'Subir el archivo (foto o video)' });
+    if(media.some(m => m.failed)) req.push({ k: 'media', msg: 'Hay un archivo que no se subió: reintentalo o quitalo' });
+    else if(!media.length) req.push({ k: 'media', msg: 'Subir el archivo (foto o video)' });
     else if(p.kind === 'carousel' && media.length < 2) req.push({ k: 'media', msg: 'Un carrusel necesita al menos 2 piezas' });
     else if(p.kind !== 'carousel' && p.kind !== 'story' && media.length > 1) req.push({ k: 'media', msg: 'Este tipo lleva una sola pieza (para varias, elegí Carrusel o Historia)' });
     else if(media.length > 10) req.push({ k: 'media', msg: 'Como máximo 10 piezas' });
@@ -86,7 +87,10 @@
     async upload(id, blob, onProgress, fileName){
       const n = Math.max(1, Math.ceil(blob.size / CHUNK));
       for(let i = 0; i < n; i++){
-        await call('PUT', `/media/${id}/${i}`, blob.slice(i * CHUNK, (i + 1) * CHUNK), true);
+        for(let t = 1; ; t++){
+          try{ await call('PUT', `/media/${id}/${i}`, blob.slice(i * CHUNK, (i + 1) * CHUNK), true); break; }
+          catch(err){ if(t >= 3) throw err; await new Promise(r => setTimeout(r, 1500 * t)); }
+        }
         onProgress && onProgress((i + 1) / n);
       }
       await call('POST', `/media/${id}/commit`, { chunks: n, size: blob.size, type: blob.type, name: fileName || '' });
@@ -902,7 +906,7 @@
           await api.upload(m.id, blob, p => { m.progress = p; renderFiles(); }, m.name);
           m.progress = 1; m.w = info.w; m.h = info.h;
           m.thumb = await thumbOf(blob, 'image');
-        }catch(err){ setStatus('No se pudo subir la foto encuadrada: ' + err.message, true); m.progress = 1; }
+        }catch(err){ m.failed = 'No se subió el encuadre: ' + err.message; m.pending = blob; m.progress = 1; }
         finally{ state.busy--; refreshThumb(); renderFiles(); }
       },
     });
@@ -911,18 +915,20 @@
   function renderFiles(){
     const e = state.editing; if(!e) return;
     const many = e.media.length > 1;
-    $('edFiles').innerHTML = e.media.map((m, i) => `<div class="es-file${many && !e._locked ? ' is-drag-able' : ''}" data-fi="${i}"${many && !e._locked ? ' draggable="true"' : ''}>
+    $('edFiles').innerHTML = e.media.map((m, i) => `<div class="es-file${m.failed ? ' is-failed' : ''}${many && !e._locked ? ' is-drag-able' : ''}" data-fi="${i}"${many && !e._locked ? ' draggable="true"' : ''}>
       ${many && !e._locked ? '<span class="es-file__grip" aria-hidden="true">⋮⋮</span>' : ''}
       <span class="es-file__n mono">${i + 1}</span>
       <span class="es-file__img">${m.type !== 'video' && (m.thumb || !DEMO) && e.status !== 'published' ? `<img src="${esc(m.thumb || `${WORKER_URL}/m/${m.id}`)}" alt="" draggable="false" />` : (m.thumb ? `<img src="${esc(m.thumb)}" alt="" draggable="false" />` : '▶')}</span>
       <span class="es-file__name">${esc(m.name || m.type)}</span>
       <span class="es-file__t mono">${m.type === 'video' ? 'video' : 'foto'}${m.progress != null && m.progress < 1 ? ' · subiendo ' + Math.round(m.progress * 100) + '%' : ''}</span>
       ${e._locked ? '' : `${m.type === 'image' && (m.orig || !DEMO) ? `<button type="button" class="es-link mono" data-frame="${i}" ${m.progress != null && m.progress < 1 ? 'disabled' : ''}>Encuadrar</button>` : ''}<button type="button" class="es-link mono" data-up="${i}" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="es-link mono" data-rm="${i}">✕</button>`}
+      ${m.failed ? `<span class="es-file__fail mono">✕ ${esc(m.failed)}. ${m.pending ? `<button type="button" class="es-link mono" data-retry="${i}">Reintentar</button>` : 'Quitalo y subí otro.'}</span>` : ''}
       ${!e._locked && m.type === 'image' && $('edKind').value === 'story' && m.w && Math.abs(m.w / m.h - 9 / 16) > 0.02 ? '<span class="es-file__hint mono">No es 9:16: usá “Encuadrar” para acomodarla a la historia.</span>' : ''}
     </div>`).join('');
     $('edDrop').hidden = e._locked;
     $('edFiles').querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { e.media.splice(+b.dataset.rm, 1); refreshThumb(); renderFiles(); }));
     updateMissing();
+    $('edFiles').querySelectorAll('[data-retry]').forEach(b => b.addEventListener('click', () => { const m = e.media[+b.dataset.retry]; if(m && m.pending) sendFile(m, m.pending); }));
     $('edFiles').querySelectorAll('[data-frame]').forEach(b => b.addEventListener('click', () => frameFile(+b.dataset.frame)));
     // Arrastrar una pieza para cambiar el orden en que sale
     let from = null;
@@ -993,24 +999,30 @@
     const e = state.editing; if(!e) return;
     for(const f of files){
       const isVideo = f.type.startsWith('video/');
-      if(!isVideo && !f.type.startsWith('image/')) { setStatus('Solo fotos o videos.', true); continue; }
-      if(e.platform === 'tiktok' && !isVideo){ setStatus('TikTok: solo video.', true); continue; }
-      if(f.size > 400 * 1024 * 1024){ setStatus(`${f.name} pesa más de 400 MB.`, true); continue; }
+      const reject = why => { e.media.push({ id: uid(), type: isVideo ? 'video' : 'image', name: f.name, progress: 1, thumb: '', failed: why }); renderFiles(); };
+      if(!isVideo && !f.type.startsWith('image/')) { reject('No es una foto ni un video'); continue; }
+      if(e.platform === 'tiktok' && !isVideo){ reject('TikTok solo acepta video'); continue; }
+      if(f.size > 400 * 1024 * 1024){ reject('Pesa más de 400 MB'); continue; }
       let blob = f, nameOut = f.name;
-      if(!isVideo && f.type !== 'image/jpeg' && e.platform === 'instagram'){ try{ const j = await toJpeg(f, f.name); blob = j.blob; nameOut = j.name; }catch{ setStatus('No pude convertir ' + f.name, true); continue; } }
+      if(!isVideo && f.type !== 'image/jpeg' && e.platform === 'instagram'){ try{ const j = await toJpeg(f, f.name); blob = j.blob; nameOut = j.name; }catch{ reject('No se pudo convertir a JPG'); continue; } }
       let dims = {};
       if(!isVideo){ try{ const im = await loadImage(blob); dims = { w: im.naturalWidth, h: im.naturalHeight }; }catch{} }
       const m = { id: uid(), type: isVideo ? 'video' : 'image', name: nameOut, progress: 0, thumb: await thumbOf(blob, isVideo ? 'video' : 'image'),
         orig: isVideo ? null : f, w: dims.w, h: dims.h };
       e.media.push(m); refreshThumb(); renderFiles();
-      state.busy++;
-      try{
-        await api.upload(m.id, blob, p => { m.progress = p; renderFiles(); }, nameOut);
-        m.progress = 1;
-      }catch(err){
-        e.media = e.media.filter(x => x !== m); setStatus('Falló la subida de ' + m.name + ': ' + err.message, true);
-      }finally{ state.busy--; refreshThumb(); renderFiles(); }
+      await sendFile(m, blob);
     }
+  }
+
+  // Sube (o vuelve a subir) un archivo. Si falla, queda marcado y con el archivo a mano para reintentar.
+  async function sendFile(m, blob){
+    state.busy++; delete m.failed; m.progress = 0; renderFiles();
+    try{
+      await api.upload(m.id, blob, p => { m.progress = p; renderFiles(); }, m.name);
+      delete m.pending;
+    }catch(err){
+      m.failed = 'No se subió: ' + err.message; m.pending = blob;
+    }finally{ m.progress = 1; state.busy--; refreshThumb(); renderFiles(); }
   }
 
   function collect(status){
@@ -1024,6 +1036,10 @@
 
   function validate(post, status){
     if(state.busy) return 'Esperá a que termine de subirse el archivo.';
+    if(state.editing.media.some(m => m.failed)){
+      state.tried = true; updateMissing();
+      return 'Un archivo no se subió, así que no se guardó nada. Reintentalo o quitalo (mirá la lista de archivos).';
+    }
     if(status === 'draft') return '';
     const m = missingOf(post, status === 'now').req;
     if(!m.length) return '';

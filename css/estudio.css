@@ -552,3 +552,8 @@ textarea.es-input{resize:vertical;font-family:var(--font-sans);line-height:1.5}
 .es-hlcover label{cursor:pointer}
 .es-fr__stage canvas.is-circle{border-radius:50%}
 .es-hlslide img{object-fit:contain;background:#111}
+
+/* ── archivo que no se subió ── */
+.es-file.is-failed{border-color:#e5533d;background:#fdeeea}
+.es-file__fail{flex-basis:100%;font-size:11.5px;color:#c0392b;line-height:1.5}
+.es-file__fail .es-link{color:#c0392b;font-weight:700}
