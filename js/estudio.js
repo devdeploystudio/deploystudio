@@ -25,6 +25,31 @@
 
   // Qué le falta a una publicación. "req" impide programarla; "rec" es solo un aviso.
   const MISS_SHORT = { media: 'archivo', date: 'fecha', caption: 'texto', name: 'nombre' };
+  // Proporciones: en un carrusel Instagram recorta todas las fotos a la de la primera
+  const SHAPES = [['3:4', 3 / 4], ['4:5', 4 / 5], ['1:1', 1], ['1.91:1', 1.91], ['9:16', 9 / 16]];
+  const nearestShape = m => SHAPES.reduce((a, b) => Math.abs(b[1] - m.w / m.h) < Math.abs(a[1] - m.w / m.h) ? b : a);
+  const shapeName = m => { const n = nearestShape(m); return Math.abs(n[1] / (m.w / m.h) - 1) <= 0.02 ? n[0] : `${m.w}×${m.h}`; };
+  const off = (r, target) => Math.abs(r / target - 1) > 0.02;
+  // Qué piezas no tienen la proporción que corresponde al tipo: [{ i, msg }]
+  function shapeIssues(kind, media){
+    const out = [], first = media[0];
+    media.forEach((m, i) => {
+      if(!m.w || !m.h || m.failed) return;
+      const r = m.w / m.h, es = `Es ${shapeName(m)}`;
+      const fix = m.type === 'video' ? 'exportá el video en la proporción correcta' : 'usá “Encuadrar”';
+      if(kind === 'story' || kind === 'reel' || kind === 'video'){
+        if(off(r, 9 / 16)) out.push({ i, msg: `${es} y va 9:16: ${fix}.` });
+      } else if(kind === 'carousel' && i > 0){
+        if(first.w && off(r, first.w / first.h)) out.push({ i, msg: `${es} y la primera es ${shapeName(first)}: Instagram la recorta para igualarla. Para elegir el recorte, ${fix}.` });
+      } else if(off(r, 3 / 4)){
+        const fuera = r < 0.75 || r > 1.91 * 1.02;
+        out.push({ i, msg: `${es}${fuera ? ': Instagram la va a recortar' : ', no 3:4: en la grilla del perfil se ve recortada'}. Si no es a propósito, ${fix}.` });
+      }
+    });
+    return out;
+  }
+  const issuesText = list => list.map(x => `Pieza ${x.i + 1}: ${x.msg}`).join('\n');
+
   function missingOf(p, forNow){
     const req = [], rec = [];
     const media = p.media || [];
@@ -38,6 +63,7 @@
       if(!p.scheduledAt) req.push({ k: 'date', msg: 'Elegir fecha y hora de publicación' });
       else if(Date.parse(p.scheduledAt) < Date.now() + 60000 && p.status !== 'published') req.push({ k: 'date', msg: 'La fecha ya pasó: elegí una futura o usá “Publicar ahora”' });
     }
+    shapeIssues(p.kind, media).forEach(x => rec.push({ k: 'media', msg: media.length > 1 ? `Pieza ${x.i + 1}: ${x.msg}` : x.msg }));
     if(!(p.title || '').trim()) rec.push({ k: 'name', msg: 'Ponerle un nombre interno' });
     if(!(p.caption || '').trim() && p.kind !== 'story') rec.push({ k: 'caption', msg: 'Escribir el texto (caption)' });
     return { req, rec };
@@ -899,6 +925,7 @@
     }
     window.EstudioFrame.open({
       blob: src, kind: $('edKind').value,
+      fmt: $('edKind').value === 'carousel' && i > 0 && e.media[0].w ? nearestShape(e.media[0])[0] : null, // historias 9:16, feed 3:4
       onError: err => setStatus(err.message, true),
       async onApply(blob, info){
         state.busy++; m.progress = 0; renderFiles();
@@ -923,9 +950,16 @@
       <span class="es-file__t mono">${m.type === 'video' ? 'video' : 'foto'}${m.progress != null && m.progress < 1 ? ' · subiendo ' + Math.round(m.progress * 100) + '%' : ''}</span>
       ${e._locked ? '' : `${m.type === 'image' && (m.orig || !DEMO) ? `<button type="button" class="es-link mono" data-frame="${i}" ${m.progress != null && m.progress < 1 ? 'disabled' : ''}>Encuadrar</button>` : ''}<button type="button" class="es-link mono" data-up="${i}" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="es-link mono" data-rm="${i}">✕</button>`}
       ${m.failed ? `<span class="es-file__fail mono">✕ ${esc(m.failed)}. ${m.pending ? `<button type="button" class="es-link mono" data-retry="${i}">Reintentar</button>` : 'Quitalo y subí otro.'}</span>` : ''}
-      ${!e._locked && m.type === 'image' && $('edKind').value === 'story' && m.w && Math.abs(m.w / m.h - 9 / 16) > 0.02 ? '<span class="es-file__hint mono">No es 9:16: usá “Encuadrar” para acomodarla a la historia.</span>' : ''}
+      ${!e._locked ? shapeIssues($('edKind').value, e.media).filter(x => x.i === i).map(x => `<span class="es-file__hint mono">${esc(x.msg)}</span>`).join('') : ''}
     </div>`).join('');
     $('edDrop').hidden = e._locked;
+    e.media.forEach(m => {
+      if(DEMO || m.w || m.probed || e.status === 'published') return;
+      m.probed = true;
+      const done = (w, h) => { m.w = w; m.h = h; if(state.editing === e) renderFiles(); };
+      if(m.type === 'video'){ const v = document.createElement('video'); v.preload = 'metadata'; v.muted = true; v.onloadedmetadata = () => done(v.videoWidth, v.videoHeight); v.src = `${WORKER_URL}/m/${m.id}`; }
+      else { const img = new Image(); img.onload = () => done(img.naturalWidth, img.naturalHeight); img.src = `${WORKER_URL}/m/${m.id}`; }
+    });
     $('edFiles').querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { e.media.splice(+b.dataset.rm, 1); refreshThumb(); renderFiles(); }));
     updateMissing();
     $('edFiles').querySelectorAll('[data-retry]').forEach(b => b.addEventListener('click', () => { const m = e.media[+b.dataset.retry]; if(m && m.pending) sendFile(m, m.pending); }));
@@ -1006,7 +1040,10 @@
       let blob = f, nameOut = f.name;
       if(!isVideo && f.type !== 'image/jpeg' && e.platform === 'instagram'){ try{ const j = await toJpeg(f, f.name); blob = j.blob; nameOut = j.name; }catch{ reject('No se pudo convertir a JPG'); continue; } }
       let dims = {};
-      if(!isVideo){ try{ const im = await loadImage(blob); dims = { w: im.naturalWidth, h: im.naturalHeight }; }catch{} }
+      try{
+        if(isVideo){ const v = await loadVideoFrame(blob); dims = { w: v.videoWidth, h: v.videoHeight }; }
+        else { const im = await loadImage(blob); dims = { w: im.naturalWidth, h: im.naturalHeight }; }
+      }catch{}
       const m = { id: uid(), type: isVideo ? 'video' : 'image', name: nameOut, progress: 0, thumb: await thumbOf(blob, isVideo ? 'video' : 'image'),
         orig: isVideo ? null : f, w: dims.w, h: dims.h };
       e.media.push(m); refreshThumb(); renderFiles();
@@ -1054,6 +1091,8 @@
     const err = validate(post, status);
     if(err){ setStatus(err, true); return; }
     if(status === 'now' ){ post.status = 'ready'; }
+    const odd = status !== 'draft' ? shapeIssues(post.kind, state.editing.media) : [];
+    if(odd.length && !(await EstudioAsk({ title: 'Revisá la proporción', text: issuesText(odd), ok: status === 'now' ? 'Publicar igual' : 'Programar igual' }))) return;
     setStatus(status === 'now' ? 'Publicando…' : 'Guardando…');
     try{
       await api.save(post);
