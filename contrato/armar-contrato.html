@@ -127,7 +127,7 @@
     setInterval(function(){ on = !on; cursors.forEach(function(c){ c.classList.toggle('off', !on); }); }, 530);
   })();
   var y = document.getElementById('legalYear');
-  if (y) y.textContent = new Date().getFullYear();
+  if (y) y.textContent = new Date(Date.now() + 14 * 864e5).getFullYear();
 
   (function spotlight(){
     var REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

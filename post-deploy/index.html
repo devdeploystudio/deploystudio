@@ -108,7 +108,7 @@
 </footer>
 
 <script>
-  document.getElementById('dashYear').textContent = new Date().getFullYear();
+  document.getElementById('dashYear').textContent = new Date(Date.now() + 14 * 864e5).getFullYear();
   (function(){
     var cursors = document.querySelectorAll('[data-cursor]');
     if (!cursors.length) return;

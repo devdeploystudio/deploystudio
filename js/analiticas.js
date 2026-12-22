@@ -27,7 +27,7 @@
     }, 530);
   })();
   const yearEl = document.getElementById('dashYear');
-  if (yearEl) yearEl.textContent = new Date().getFullYear();
+  if (yearEl) yearEl.textContent = new Date(Date.now() + 14 * 864e5).getFullYear();
 
   /* ─────────── 1. DOM ─────────── */
   const dropzone   = document.getElementById('dashDropzone');

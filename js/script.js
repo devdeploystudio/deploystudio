@@ -1338,7 +1338,7 @@ function initServiciosProgress(){
 })();
 
 /* ─────────── 13. AÑO EN EL FOOTER ─────────── */
-document.getElementById('year').textContent = new Date().getFullYear();
+document.getElementById('year').textContent = new Date(Date.now() + 14 * 864e5).getFullYear();
 
 /* ─────────── 14. ANALYTICS ─────────── */
 (function analytics(){

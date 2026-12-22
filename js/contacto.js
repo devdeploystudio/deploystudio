@@ -9,7 +9,7 @@
 
 (function year(){
   var y = document.getElementById('year');
-  if(y) y.textContent = new Date().getFullYear();
+  if(y) y.textContent = new Date(Date.now() + 14 * 864e5).getFullYear();
 })();
 
 /* ─────────── FORMULARIO ─────────── */

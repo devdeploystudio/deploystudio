@@ -932,6 +932,7 @@
       var top = t.classList.contains('hs--pin') ? pinTop(t, 0) + 2 : scrollY + t.getBoundingClientRect().top;
       scrollTo({ top: top, behavior: reduce ? 'auto' : 'smooth' });
     });
-    var yr = $('#year'); if (yr) yr.textContent = new Date().getFullYear();
+    var yr = $('#year'); if (yr) yr.textContent = new Date(Date.now() + 14 * 864e5).getFullYear();
+    var ag = $('#agYear'); if (ag) ag.textContent = new Date(Date.now() + 14 * 864e5).getFullYear(); /* desde 2 semanas antes ya muestra el año que viene */
   });
 })();

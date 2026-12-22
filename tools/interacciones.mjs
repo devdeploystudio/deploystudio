@@ -8,7 +8,7 @@ export default {
   brasa: [
     { en: '.fd', pasos: [['mover', 250, 250], ['mover', 1050, 600], c('.fd img[src*=tomates]'), e(.7), c('.fd img[src*=chorizo]'), e(.7), c('.fd img[src*=provoleta]'), e(1)] },
     { en: '.menu2__chip', pasos: [c('.menu2__chip', 'Parrilla'), e(1.4), c('.menu2__chip', 'Pastas'), e(1.4), c('.menu2__chip', 'Todo'), e(.8)] },
-    { en: '.tray__fuel', pasos: [c('.tray__fuel'), e(.8), c('.tray__fuel'), e(.8), c('.tray__fuel'), e(1.2), c('[aria-label="Sumar chorizo"], button', 'chorizo'), e(.8), c('[aria-label="Sumar provoleta"]'), e(.8), c('[aria-label="Sumar morrón"]'), e(9), ['arrastrar', '.grill__stage .gb', '', '#grillPlate'], e(1.5)] },
+    { en: '.tray__fuel', pasos: [c('.tray__fuel'), e(.8), c('.tray__fuel'), e(.8), c('.tray__fuel'), e(1.2), c('[aria-label="Sumar chorizo"]'), e(.8), c('[aria-label="Sumar provoleta"]'), e(.8), c('[aria-label="Sumar morrón"]'), e(9), ['arrastrar', '.grill__stage .gb', '', '#grillPlate'], e(1.5)] },
     { en: '.cta-band .btn, a.btn, button.btn', texto: 'Reservar ahora', pasos: [c('button, a', 'Reservar ahora'), e(1.8), c('.woki-branch', 'Palermo'), e(2), c('#wokiClose'), e(.8)] },
   ],
   belfast: [
