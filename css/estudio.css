@@ -558,3 +558,11 @@ textarea.es-input{resize:vertical;font-family:var(--font-sans);line-height:1.5}
 .es-file__fail{flex-basis:100%;font-size:11.5px;color:#c0392b;line-height:1.5}
 .es-file__fail .es-link{color:#c0392b;font-weight:700}
 #askText{max-height:45vh;overflow-y:auto}
+
+/* ── portada del reel ── */
+.es-cover{display:flex;gap:16px;align-items:flex-start}
+.es-cover__img{flex:none;width:105px;height:140px;background:var(--mist);overflow:hidden}
+.es-cover__img img{width:100%;height:100%;object-fit:cover;display:block}
+.es-cover__side{display:flex;flex-direction:column;gap:8px;min-width:0}
+.es-cover__side label{cursor:pointer}
+.es-hint.is-error{color:#c0392b}

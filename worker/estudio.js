@@ -163,11 +163,16 @@ function cleanPost(p) {
       id: String(m.id), type: m.type === 'video' ? 'video' : 'image', name: String(m.name || '').slice(0, 120),
     })),
     notes: String(p.notes || '').slice(0, 1000),
+    // Portada del reel (imagen aparte del video)
+    cover: p.cover && ID_RE.test(String(p.cover.id)) ? { id: String(p.cover.id), name: String(p.cover.name || '').slice(0, 120) } : null,
   };
 }
 
 // Antes de programar o publicar: todas las piezas tienen que estar guardadas enteras
 async function assertMedia(env, post) {
+  if (post.kind === 'reel' && post.cover && !(await kvJson(env, `media:${post.cover.id}:meta`, null))) {
+    throw new Error('La portada no está subida. Volvé a subirla: no se publica nada hasta que esté.');
+  }
   for (let i = 0; i < post.media.length; i++) {
     if (!(await kvJson(env, `media:${post.media[i].id}:meta`, null))) {
       throw new Error(`La pieza ${i + 1} (${post.media[i].name || 'sin nombre'}) no está subida. Volvé a subirla: no se publica nada hasta que estén todas.`);
@@ -209,6 +214,7 @@ async function deleteMedia(env, id) {
 }
 async function deletePostMedia(env, post) {
   for (const m of post.media || []) await deleteMedia(env, m.id);
+  if (post.cover) await deleteMedia(env, post.cover.id);
 }
 
 /* ───────────── archivos ───────────── */
@@ -356,7 +362,7 @@ async function igCreate(env, post) {
   }
   const m = post.media[0];
   const p = {};
-  if (post.kind === 'reel') { p.media_type = 'REELS'; p.video_url = url(m); p.caption = cap; p.share_to_feed = 'true'; }
+  if (post.kind === 'reel') { p.media_type = 'REELS'; p.video_url = url(m); p.caption = cap; p.share_to_feed = 'true'; if (post.cover) p.cover_url = url(post.cover); }
   else if (post.kind === 'story') { if (m.type === 'video') { p.media_type = 'STORIES'; p.video_url = url(m); } else { p.media_type = 'STORIES'; p.image_url = url(m); } }
   else if (m.type === 'video') { p.media_type = 'REELS'; p.video_url = url(m); p.caption = cap; p.share_to_feed = 'true'; }
   else { p.image_url = url(m); p.caption = cap; }
@@ -590,7 +596,7 @@ async function advance(env, post) {
     // Una historia con varias piezas sale como varias historias seguidas, en el orden de la lista.
     // storyIndex recuerda cuántas ya salieron, para no repetirlas si hay que reintentar.
     const multiStory = post.kind === 'story' && post.media.length > 1;
-    if (!post.ig) await assertMedia(env, { media: post.media.slice(post.storyIndex || 0) });
+    if (!post.ig) await assertMedia(env, { kind: post.kind, cover: post.cover, media: post.media.slice(post.storyIndex || 0) });
     if (multiStory) return advanceStories(env, post);
     if (!post.ig) { post.ig = await igCreate(env, post); return; }
     const st = await igCall(env, post.ig.creationId, { fields: 'status_code,status' });

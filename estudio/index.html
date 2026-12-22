@@ -339,6 +339,20 @@
         </label>
       </div>
 
+      <div class="es-field" id="edFieldCover" hidden><span class="mono">Portada del reel (opcional)</span>
+        <div class="es-cover">
+          <span class="es-cover__img" id="edCoverImg"></span>
+          <div class="es-cover__side">
+            <small class="es-hint mono" id="edCoverMsg"></small>
+            <label class="es-link mono es-link--left" id="edCoverPick"><input type="file" id="edCoverInput" accept="image/*" hidden />Subir portada</label>
+            <button type="button" class="es-link mono es-link--left" id="edCoverAdjust" hidden>Ajustar</button>
+            <button type="button" class="es-link mono es-link--left" id="edCoverRetry" hidden>Reintentar</button>
+            <button type="button" class="es-link es-link--danger mono es-link--left" id="edCoverDel" hidden>Quitar</button>
+            <small class="es-hint mono">Vertical 9:16 (1080 × 1920). El título va al centro: arriba y abajo se recorta en la grilla.</small>
+          </div>
+        </div>
+      </div>
+
       <label class="es-field" id="edFieldCaption"><span class="mono">Texto (caption) <em id="edCount"></em></span>
         <textarea id="edCaption" class="es-input" rows="6" maxlength="2200" placeholder="Lo que va debajo de la publicación"></textarea>
       </label>

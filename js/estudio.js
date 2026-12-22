@@ -53,7 +53,8 @@
   function missingOf(p, forNow){
     const req = [], rec = [];
     const media = p.media || [];
-    if(media.some(m => m.failed)) req.push({ k: 'media', msg: 'Hay un archivo que no se subió: reintentalo o quitalo' });
+    if(p.cover && p.cover.failed) req.push({ k: 'media', msg: 'La portada no se subió: reintentala o quitala' });
+    else if(media.some(m => m.failed)) req.push({ k: 'media', msg: 'Hay un archivo que no se subió: reintentalo o quitalo' });
     else if(!media.length) req.push({ k: 'media', msg: 'Subir el archivo (foto o video)' });
     else if(p.kind === 'carousel' && media.length < 2) req.push({ k: 'media', msg: 'Un carrusel necesita al menos 2 piezas' });
     else if(p.kind !== 'carousel' && p.kind !== 'story' && media.length > 1) req.push({ k: 'media', msg: 'Este tipo lleva una sola pieza (para varias, elegí Carrusel o Historia)' });
@@ -737,6 +738,7 @@
     pv.slides = hasFiles
       ? p.media.map((m, i) => ({ type: m.type, url: `${WORKER_URL}/m/${m.id}`, thumb: i === 0 ? p.thumb : '' }))
       : [{ type: kind === 'reel' || kind === 'video' ? 'video' : 'image', url: '', thumb: p ? p.thumb : it.thumb }];
+    if(hasFiles && p.kind === 'reel' && p.cover) pv.slides[0].thumb = `${WORKER_URL}/m/${p.cover.id}`;
     const platform = p ? p.platform : 'instagram';
     const caption = p ? p.caption : it.caption;
     const when = p ? (p.scheduledAt ? fmtLong(p.scheduledAt) : '') : fmtLong(it.timestamp);
@@ -811,7 +813,7 @@
 
   function clientPost(p){
     return { id: p.id, platform: p.platform, kind: p.kind, title: p.title, caption: p.caption, scheduledAt: p.scheduledAt,
-      status: p.status, thumb: p.thumb, media: p.media, notes: p.notes };
+      status: p.status, thumb: p.thumb, media: p.media, notes: p.notes, cover: p.cover || null };
   }
 
   // Las historias no llevan texto: se oculta el campo
@@ -827,6 +829,52 @@
       video: 'Video vertical 9:16 en MP4.',
     };
     $('edKindHint').textContent = hints[$('edKind').value] || '';
+    paintCover();
+  }
+
+  /* ── Portada del reel: va aparte del video, en 9:16. En la grilla se ve recortada a 3:4 ── */
+  const wantsCover = () => $('edKind').value === 'reel' && $('edPlatform').value === 'instagram';
+
+  function paintCover(){
+    const e = state.editing; if(!e) return;
+    $('edFieldCover').hidden = !wantsCover();
+    if(!wantsCover()) return;
+    const c = e.cover, busy = !!c && c.progress != null && c.progress < 1;
+    const src = c ? (c.thumb || (!DEMO && e.status !== 'published' ? `${WORKER_URL}/m/${c.id}` : e.thumb)) : '';
+    $('edCoverImg').innerHTML = src ? `<img src="${esc(src)}" alt="Portada" />` : '';
+    const msg = $('edCoverMsg');
+    msg.textContent = !c ? 'Sin portada, Instagram usa un cuadro del video.' : (c.failed ? '✕ ' + c.failed : (busy ? 'Subiendo…' : 'Así se va a ver en la grilla del perfil.'));
+    msg.classList.toggle('is-error', !!(c && c.failed));
+    $('edCoverPick').hidden = e._locked;
+    $('edCoverAdjust').hidden = e._locked || !c || busy || (DEMO && !c.orig);
+    $('edCoverDel').hidden = e._locked || !c || busy;
+    $('edCoverRetry').hidden = e._locked || !(c && c.failed && c.pending);
+  }
+
+  async function setCover(blob, name, orig){
+    const e = state.editing; if(!e) return;
+    const c = { id: uid(), type: 'image', name, orig, progress: 0, thumb: await thumbOf(blob, 'image') };
+    e.cover = c;
+    await sendFile(c, blob);
+  }
+
+  function frameCover(src, orig){
+    window.EstudioFrame.open({
+      blob: src, kind: 'reelcover',
+      onError: err => setStatus(err.message, true),
+      onApply: blob => setCover(blob, 'portada.jpg', orig),
+    });
+  }
+
+  async function pickCover(file){
+    if(!state.editing || !file) return;
+    if(!file.type.startsWith('image/')){ setStatus('La portada tiene que ser una imagen.', true); return; }
+    let img; try{ img = await loadImage(file); }catch{ setStatus('No pude abrir esa imagen.', true); return; }
+    // Si no es 9:16 (o pesa demasiado para Instagram) se abre el encuadre
+    if(Math.abs((img.naturalWidth / img.naturalHeight) / (9 / 16) - 1) > 0.02 || file.size > 8e6) return frameCover(file, file);
+    let blob = file, name = file.name;
+    if(file.type !== 'image/jpeg'){ const j = await toJpeg(file, file.name); blob = j.blob; name = j.name; }
+    await setCover(blob, name, file);
   }
 
   // Los errores de Instagram vienen en inglés técnico: acá se traducen a qué hacer
@@ -868,6 +916,7 @@
     setStatus('');
     state.tried = false;
     renderFiles();
+    paintCover();
     updateMissing();
     renderEdNotes();
     $('modal').hidden = false; document.body.classList.add('es-noscroll');
@@ -887,7 +936,7 @@
   function snapshot(){
     const e = state.editing, d = $('edDate').value;
     return { platform: $('edPlatform').value, kind: $('edKind').value, title: $('edName').value, caption: $('edCaption').value,
-      scheduledAt: d ? new Date(d).toISOString() : null, status: e.status, media: e.media };
+      scheduledAt: d ? new Date(d).toISOString() : null, status: e.status, media: e.media, cover: wantsCover() ? e.cover : null };
   }
 
   function updateMissing(){
@@ -953,6 +1002,7 @@
       ${!e._locked ? shapeIssues($('edKind').value, e.media).filter(x => x.i === i).map(x => `<span class="es-file__hint mono">${esc(x.msg)}</span>`).join('') : ''}
     </div>`).join('');
     $('edDrop').hidden = e._locked;
+    paintCover();
     e.media.forEach(m => {
       if(DEMO || m.w || m.probed || e.status === 'published') return;
       m.probed = true;
@@ -1020,6 +1070,7 @@
 
   async function refreshThumb(){
     const e = state.editing; if(!e) return;
+    if(wantsCover() && e.cover && !e.cover.failed){ if(e.cover.thumb) e.thumb = e.cover.thumb; return; }
     if(!e.media.length){ e.thumb = ''; return; }
     const first = e.media[0];
     // Al reordenar una publicación ya guardada, la miniatura de la nueva primera se arma desde el Worker
@@ -1068,12 +1119,13 @@
     e.caption = e.kind === 'story' ? '' : $('edCaption').value;
     const d = $('edDate').value; e.scheduledAt = d ? new Date(d).toISOString() : null;
     e.status = status;
-    return Object.assign(clientPost(e), { media: e.media.map(m => ({ id: m.id, type: m.type, name: m.name })), thumb: e.thumb || '' });
+    const cover = wantsCover() && e.cover ? { id: e.cover.id, name: e.cover.name } : null;
+    return Object.assign(clientPost(e), { media: e.media.map(m => ({ id: m.id, type: m.type, name: m.name })), cover, thumb: e.thumb || '' });
   }
 
   function validate(post, status){
     if(state.busy) return 'Esperá a que termine de subirse el archivo.';
-    if(state.editing.media.some(m => m.failed)){
+    if(state.editing.media.some(m => m.failed) || (wantsCover() && state.editing.cover && state.editing.cover.failed)){
       state.tried = true; updateMissing();
       return 'Un archivo no se subió, así que no se guardó nada. Reintentalo o quitalo (mirá la lista de archivos).';
     }
@@ -1095,7 +1147,12 @@
     if(odd.length && !(await EstudioAsk({ title: 'Revisá la proporción', text: issuesText(odd), ok: status === 'now' ? 'Publicar igual' : 'Programar igual' }))) return;
     setStatus(status === 'now' ? 'Publicando…' : 'Guardando…');
     try{
-      await api.save(post);
+      const res = await api.save(post);
+      if(post.cover && res && res.post && !res.post.cover){
+        await api.save(Object.assign({}, post, { status: 'draft' }));
+        setStatus('El Worker de Cloudflare todavía no guarda portadas: pegá la versión nueva. Quedó como borrador, no se programó nada.', true);
+        return;
+      }
       if(status === 'now') await api.publish(post.id);
       closeEditor();
       const falta = status === 'draft' ? missText(Object.assign({}, post, { status: 'draft' })) : '';
@@ -1158,7 +1215,16 @@
     ['edName', 'edDate', 'edKind'].forEach(i => { $(i).addEventListener('input', updateMissing); $(i).addEventListener('change', updateMissing); });
     $('edKind').addEventListener('change', updateMissing);
     $('edCaption').addEventListener('input', updateMissing);
-    $('edKind').addEventListener('change', () => { toggleCaption(); if(state.editing) renderFiles(); });
+    $('edKind').addEventListener('change', () => { toggleCaption(); if(state.editing){ renderFiles(); refreshThumb(); } });
+    $('edCoverInput').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; pickCover(f); });
+    $('edCoverDel').addEventListener('click', () => { state.editing.cover = null; state.editing.thumb = ''; refreshThumb(); paintCover(); updateMissing(); });
+    $('edCoverRetry').addEventListener('click', () => { const c = state.editing.cover; if(c && c.pending) sendFile(c, c.pending); });
+    $('edCoverAdjust').addEventListener('click', async () => {
+      const c = state.editing && state.editing.cover; if(!c) return;
+      let src = c.orig;
+      if(!src){ try{ src = await (await fetch(`${WORKER_URL}/m/${c.id}`)).blob(); if(!src.size) throw new Error(); }catch{ setStatus('No pude abrir la portada guardada. Volvé a subirla.', true); return; } }
+      frameCover(src, src);
+    });
     $('edCaption').addEventListener('input', () => { $('edCount').textContent = `(${$('edCaption').value.length}/2200)`; });
     $('edInput').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
     ['dragover', 'dragenter'].forEach(ev => $('edDrop').addEventListener(ev, e => { e.preventDefault(); $('edDrop').classList.add('is-over'); }));
