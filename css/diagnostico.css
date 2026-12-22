@@ -33,3 +33,18 @@ body.dash{overflow-x:hidden}
   .diag-pitch__actions{flex-direction:column;align-items:stretch}
   .diag-pitch__actions .btn{justify-content:center}
 }
+
+/* v4: hero lima con Tabi, input tipo terminal y botón oscuro */
+.dg-hero { position: relative; }
+.dg-hero h1 { font-weight: 800; letter-spacing: -.055em; }
+.dg-mk { background: #000; color: var(--paper); padding: 0 .12em; margin: 0 -.05em; }
+.dg-tabi { position: absolute; right: clamp(0px, 4vw, 60px); top: -8px; width: clamp(52px, 8vw, 84px); height: auto; }
+.seo-form__input { border: 1.5px solid #000 !important; border-radius: 0 !important; background: #fff !important; }
+.seo-form__input:focus { box-shadow: 5px 5px 0 var(--lime); outline: none; }
+.dash-back:hover { background: var(--lime); color: #000; }
+@media (max-width: 700px) { .dg-tabi { display: none; } }
+.dg-hero h1 { line-height: 1.16; }
+
+/* cortina entre páginas: mucho más corta que la carga inicial */
+.pt.is-cover { animation-duration: .22s; } .pt.is-leave { animation-duration: .3s; }
+.pt.is-cover .pt__bar span { animation-duration: .22s; } html.pt-in .pt .pt__bar span { animation-duration: .24s; }

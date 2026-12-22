@@ -40,10 +40,12 @@
 
 <script>try{if(sessionStorage.getItem('deploy_pt'))document.documentElement.classList.add('pt-in')}catch(e){}</script>
 <link rel="stylesheet" href="css/styles.min.css" />
-<link rel="stylesheet" href="css/proyectos.css" />
+<link rel="stylesheet" href="css/home.css" />
+<link rel="stylesheet" href="css/paginas.css" />
 
 </head>
-<body class="legal">
+<body class="hm">
+<div class="hbar" aria-hidden="true"><i id="hbarFill"></i><span class="mono" id="hbarTxt">deploying 0%</span></div>
 <div class="pt" id="pt" aria-hidden="true">
   <div class="pt__inner">
     <span class="logo logo--lg"><span class="logo__slash">/</span><span class="logo__word">deploy</span><span class="logo__cursor">_</span></span>
@@ -111,77 +113,74 @@
   <a href="/contacto" class="btn btn--lime">Empezar proyecto →</a>
 </div>
 
-<main class="proj-page-main has-fixed-nav">
+<main id="top" class="h np">
 
-  <section class="about proj-page-block" id="nosotros">
-    <div class="about__screen">
-    <div class="section__head">
-      <span class="eyebrow mono">- Nosotros</span>
-      <h1 class="section__title">
-        Un estudio chico,
-        <br>
-        hecho <em>a mano</em><span class="lime">.</span>
-      </h1>
-      <p class="section__lead">Hablás directamente con quienes piensan, diseñan y desarrollan tu proyecto. Sin intermediarios ni trabajo tercerizado.</p>
+<!-- ══════════════ 1 · NOSOTROS ══════════════ -->
+<section class="hs np1" id="nosotros" data-theme="paper">
+  <div class="hs__in np1__in">
+    <div class="np1__txt">
+      <p class="eb mono">// nosotros</p>
+      <h1 class="h2">Un estudio chico,<br>hecho <mark class="mk">a mano</mark><i class="d">.</i></h1>
+      <p class="np__lead">Hablás directamente con quienes piensan, diseñan y desarrollan tu proyecto. Sin intermediarios ni trabajo tercerizado.</p>
     </div>
+    <figure class="np1__fig">
+      <img class="np1__tabi" src="img/tabi/sentado-borde.webp" alt="Tabi, el personaje de Deploy, sentado en el borde de la ventana" width="260" height="285">
+      <div class="np1__win"><div class="hg__bar mono"><i></i><i></i><i></i><span>deploystudio.com.ar/nosotros</span></div><img src="img/nosotros.jpg" alt="Escritorio de trabajo con bocetos de una interfaz, notas y una laptop mostrando un diseño en proceso" width="1000" height="750"></div>
+    </figure>
+  </div>
+</section>
 
-    <div class="about__row">
-      <div class="about__media">
-        <img src="img/nosotros.jpg" alt="Escritorio de trabajo con bocetos de una interfaz, notas y una laptop mostrando un diseño en proceso" width="1000" height="750" loading="lazy" />
-      </div>
-      <div class="about__body">
-        <p>Deploy nació con una idea simple: que no necesites coordinar con cinco personas distintas para <strong class="lime">construir una marca y llevarla al mundo digital.</strong> Pensamos el concepto, diseñamos la identidad y desarrollamos lo que el proyecto necesite, buscando que cada parte tenga sentido con la anterior.</p>
-        <p>Además de diseñadores y desarrolladores, <strong class="lime">somos arquitectos.</strong> Esa mezcla de disciplinas atraviesa nuestra forma de trabajar: antes de decidir cómo se ve algo, pensamos <strong class="lime">para qué sirve, cómo se organiza y cómo lo va a recorrer quien lo use.</strong> Programa antes que forma, recorrido antes que decoración. Cambia la escala y cambia la herramienta, pero la lógica de proyecto sigue siendo la misma.</p>
-        <p>Trabajamos con <strong class="lime">pocos proyectos a la vez, a propósito.</strong> Así podemos involucrarnos de verdad en cada uno, entender qué necesitás y acompañar las decisiones durante todo el proceso. Estamos presentes desde las primeras ideas hasta que el proyecto está listo para salir.</p>
+<!-- ══════════════ 2 · CÓMO PENSAMOS ══════════════ -->
+<section class="hs hs--pin np2" data-theme="ink" style="--len: 320vh">
+  <div class="hs__in np2__in">
+    <p class="eb mono">// cómo pensamos</p>
+    <ol class="np2__list">
+      <li><span class="np2__n mono">01</span><h3>Un solo equipo</h3><p>Marca y web con las mismas personas. No coordinás con cinco.</p></li>
+      <li><span class="np2__n mono">02</span><h3>Somos arquitectos</h3><p>Primero para qué sirve y cómo se recorre. <strong>Después, cómo se ve.</strong></p></li>
+      <li><span class="np2__n mono">03</span><h3>Pocos proyectos a la vez</h3><p>A propósito, para meternos de verdad en cada uno.</p></li>
+      <li><span class="np2__n mono">04</span><h3>De la idea a la salida</h3><p>Te acompañamos desde el primer boceto hasta que está online.</p></li>
+    </ol>
+  </div>
+</section>
 
-      </div>
+<!-- ══════════════ 3 · CÓMO TRABAJAMOS ══════════════ -->
+<section class="hs np3" data-theme="lime">
+  <div class="hs__in np3__in">
+    <p class="eb mono">// cómo trabajamos</p>
+    <h2 class="h2 h2--s">Así trabajamos<i class="d">.</i></h2>
+    <ul class="np3__grid">
+      <li><img src="img/objetos/lapiz.webp" alt="" width="160" height="160" loading="lazy"><span class="mono">01</span><b>Una charla, no un formulario</b></li>
+      <li><img src="img/objetos/grafico.webp" alt="" width="160" height="160" loading="lazy"><span class="mono">02</span><b>Presupuesto claro antes de arrancar</b></li>
+      <li><img src="img/objetos/escudo.webp" alt="" width="160" height="160" loading="lazy"><span class="mono">03</span><b>Los archivos son tuyos, siempre</b></li>
+      <li><img src="img/objetos/lupa.webp" alt="" width="160" height="160" loading="lazy"><span class="mono">04</span><b>Máxima calidad en cada detalle</b></li>
+      <li><img src="img/objetos/salvavidas.webp" alt="" width="160" height="160" loading="lazy"><span class="mono">05</span><b>Seguimos ahí después de entregar</b></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ══════════════ 4 · EQUIPO ══════════════ -->
+<section class="hs np4" data-theme="paper">
+  <div class="hs__in np4__in">
+    <p class="eb mono">// el equipo</p>
+    <ul class="np4__grid">
+      <li class="np4__card"><img class="np4__photo" src="img/team-ignacio.jpg" alt="Foto de Ignacio González Trezza" width="480" height="480" loading="lazy"><div class="np4__info"><h3>Ignacio González Trezza</h3><span class="np4__role mono">Estrategia de marca · Visión comercial</span><p>Se mete en el proyecto para entender qué hay que contar, a quién y de qué manera. Define la dirección para que la identidad se sienta propia y represente fielmente a la marca.</p></div></li>
+      <li class="np4__card"><img class="np4__photo" src="img/team-mariana.jpg" alt="Foto de Mariana Mungo" width="480" height="480" loading="lazy"><div class="np4__info"><h3>Mariana Mungo</h3><span class="np4__role mono">Diseño · Desarrollo</span><p>Convierte esa dirección en algo que se puede ver y usar. Diseña la experiencia y desarrolla cada sitio o aplicación hasta llevarlo a producción.</p></div></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ══════════════ 5 · CONTACTO ══════════════ -->
+<section class="hs np5" data-theme="lime">
+  <div class="hs__in np5__in">
+    <div class="np5__txt">
+      <p class="eb mono">// contacto</p>
+      <h2 class="h2">¿Tenés un proyecto<br>en <mark class="mk mk--ink">mente?</mark></h2>
+      <p class="np__lead">Contanos qué necesitás y lo charlamos sin compromiso.</p>
+      <a href="/contacto" class="btn btn--ink btn--lg" data-lab="hablemos">Contactanos <span class="btn__arrow">→</span></a>
     </div>
-    </div>
-
-    <div class="about__more">
-      <div class="how">
-        <span class="baseline__k mono">Cómo trabajamos</span>
-        <ul class="how__list">
-          <li><span class="incl__ico"><svg aria-hidden="true"><use href="#i-edit"/></svg></span><span>Una charla, no un formulario</span></li>
-          <li><span class="incl__ico"><svg aria-hidden="true"><use href="#i-chart"/></svg></span><span>Presupuesto claro antes de arrancar</span></li>
-          <li><span class="incl__ico"><svg aria-hidden="true"><use href="#i-shield"/></svg></span><span>Los archivos son tuyos, siempre</span></li>
-          <li><span class="incl__ico"><svg aria-hidden="true"><use href="#i-sprout"/></svg></span><span>Máxima calidad en cada detalle</span></li>
-          <li><span class="incl__ico"><svg aria-hidden="true"><use href="#i-buoy"/></svg></span><span>Seguimos ahí después de entregar</span></li>
-        </ul>
-      </div>
-
-      <ul class="team__grid">
-        <li class="team__card">
-          <img class="team__photo" src="img/team-ignacio.jpg" alt="Foto de Ignacio González Trezza" width="480" height="480" loading="lazy" />
-          <div class="team__info">
-            <h3>Ignacio González Trezza</h3>
-            <span class="team__role mono">Estrategia de marca · Visión comercial</span>
-            <p>Se mete en el proyecto para entender qué hay que contar, a quién y de qué manera. Define la dirección para que la identidad se sienta propia y represente fielmente a la marca.</p>
-          </div>
-        </li>
-        <li class="team__card">
-          <img class="team__photo" src="img/team-mariana.jpg" alt="Foto de Mariana Mungo" width="480" height="480" loading="lazy" />
-          <div class="team__info">
-            <h3>Mariana Mungo</h3>
-            <span class="team__role mono">Diseño · Desarrollo</span>
-            <p>Convierte esa dirección en algo que se puede ver y usar. Diseña la experiencia y desarrolla cada sitio o aplicación hasta llevarlo a producción.</p>
-          </div>
-        </li>
-      </ul>
-
-      <div class="about__cta">
-        <div class="cta-banner">
-          <div>
-            <p class="cta-banner__title">¿Tenés un proyecto en mente?</p>
-            <p class="cta-banner__desc">Contanos qué necesitás y lo charlamos sin compromiso.</p>
-          </div>
-          <a href="/contacto" class="btn btn--lime cta-banner__btn">
-            Contactanos <span class="btn__arrow">→</span>
-          </a>
-        </div>
-      </div>
-    </div>
-  </section>
+    <img class="np5__tabi" src="img/tabi/saludar.webp" alt="" width="250" height="310" loading="lazy">
+  </div>
+</section>
 
 </main>
 
@@ -237,6 +236,7 @@
 <script src="js/site-nav.js" defer></script>
 <script src="js/transicion.js" defer></script>
 <script src="js/chat.js" defer></script>
+<script src="js/home.js" defer></script>
 <script>
   document.addEventListener('DOMContentLoaded', function(){
     var y = document.getElementById('year');

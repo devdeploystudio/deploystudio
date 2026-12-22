@@ -36,6 +36,17 @@
 
 const PROYECTOS = [
   {
+    nombre: "Belfast Construction Management",
+    cliente: true,
+    categoria: "Sitio institucional",
+    anio: "2026",
+    desc: "Empresa que construye y gestiona obras junto a propietarios y estudios de arquitectura, desde las primeras definiciones hasta la entrega. El sitio explica qué hacen y cómo trabajan, muestra sus obras (Puertos del Lago, Virazón, Castores, Santa Bárbara, Puentes) y resuelve las dudas frecuentes antes del primer contacto.",
+    tags: ["Construcción", "Gestión de obras", "Obras terminadas", "Preguntas frecuentes"],
+    url: "https://belfastcm.com",
+    imagen: "img/proyectos/belfast.jpg",
+    mock: "landing"
+  },
+  {
     nombre: "Santilli Aparts",
     cliente: true,
     categoria: "Sitio institucional",
@@ -112,7 +123,7 @@ const PROYECTOS = [
     nombre: "NOEMA",
     categoria: "Tienda online",
     anio: "2026",
-    desc: "Una marca de autor que vende desde su propia tienda. Catálogo por categoría y carrito, con las dudas de compra resueltas ahí mismo: guía de talles, seguimiento de envío, lista de deseados y descuento de bienvenida para sumar suscriptores.",
+    desc: "Una marca de ropa que vende desde su propia tienda. Catálogo por categoría y carrito, con las dudas de compra resueltas ahí mismo: guía de talles, seguimiento de envío, lista de deseados y descuento de bienvenida para sumar suscriptores.",
     tags: ["Tienda online", "Favoritos", "Seguimiento de envío", "Guía de talles"],
     url: "https://devdeploystudio.github.io/noema-indumentaria/",
     imagen: "img/proyectos/noema.jpg",

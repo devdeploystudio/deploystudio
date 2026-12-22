@@ -1,0 +1,24 @@
+/* =====================================================================
+   /deploy_ · herramientas y legales (v4): piel liviana con la estética nueva.
+   No cambia el funcionamiento: solo títulos con resaltado lima, Tabi,
+   bordes y sombras duras de la marca. Se suma al final de cada página.
+   ===================================================================== */
+body.dash, body.legal { background: var(--paper); }
+.dash-header, .legal-header { border-bottom: 1.5px solid #000 !important; background: var(--paper); }
+.dash-back, .legal-back { color: var(--ink) !important; font-size: 12.5px; padding: 6px 10px; transition: background .2s; }
+.dash-back:hover, .legal-back:hover { background: var(--lime); }
+.dash-hero h1, .legal-main h1 { font-weight: 800 !important; letter-spacing: -.055em !important; line-height: 1.14 !important; }
+.hm-mk { background: #000; color: var(--paper); padding: 0 .12em; margin: 0 -.05em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.dash-hero .eyebrow, .legal-main .eyebrow { font-family: var(--font-mono); color: var(--ink); }
+.hm-tabi { position: absolute; right: clamp(0px, 3vw, 48px); top: -6px; width: clamp(54px, 8vw, 92px); height: auto; pointer-events: none; z-index: 2; }
+.dash-hero, .legal-main { position: relative; }
+.seo-form__input, .dash-upload input, input.mono { border-radius: 0; }
+.seo-form__input { border: 1.5px solid #000 !important; background: #fff !important; }
+.seo-form__input:focus { box-shadow: 5px 5px 0 var(--lime); outline: none; }
+.dash-summary, .diag-pitch { box-shadow: 8px 8px 0 var(--lime); }
+.legal-main h2 { font-weight: 800; letter-spacing: -.04em; font-size: clamp(20px, 2.6vw, 26px); border-top: 1.5px solid #000; padding-top: 18px; margin-top: 44px; }
+.legal-main h2::before { content: '// '; color: var(--lime); font-family: var(--font-mono); font-weight: 400; background: #000; padding: 0 5px; margin-right: 8px; font-size: .7em; }
+.legal-main strong { background: linear-gradient(transparent 62%, rgba(132,230,0,.55) 62%); }
+.legal-main a:hover { background: var(--lime); text-decoration-color: transparent; }
+.legal-cross:hover { color: #000; background: var(--lime); }
+@media (max-width: 700px) { .hm-tabi { display: none; } }

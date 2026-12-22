@@ -40,7 +40,8 @@
 
 <script>try{if(sessionStorage.getItem('deploy_pt'))document.documentElement.classList.add('pt-in')}catch(e){}</script>
 <link rel="stylesheet" href="css/styles.min.css" />
-<link rel="stylesheet" href="css/proyectos.css" />
+<link rel="stylesheet" href="css/home.css" />
+<link rel="stylesheet" href="css/paginas.css" />
 
 <script type="application/ld+json">
 {
@@ -107,7 +108,8 @@
 }
 </script>
 </head>
-<body class="legal">
+<body class="hm">
+<div class="hbar" aria-hidden="true"><i id="hbarFill"></i><span class="mono" id="hbarTxt">deploying 0%</span></div>
 <div class="pt" id="pt" aria-hidden="true">
   <div class="pt__inner">
     <span class="logo logo--lg"><span class="logo__slash">/</span><span class="logo__word">deploy</span><span class="logo__cursor">_</span></span>
@@ -155,37 +157,33 @@
   <a href="/contacto" class="btn btn--lime">Empezar proyecto →</a>
 </div>
 
-<main id="top" class="has-fixed-nav">
+<main id="top" class="h cp">
 
 <!-- ══════════════ CTA / CONTACTO ══════════════ -->
-<section class="section contact" id="contacto">
-  <div class="contact__inner">
-    <span class="eyebrow mono">- Contacto</span>
+<section class="hs cp1" id="contacto" data-theme="lime">
+  <div class="hs__in cp1__grid">
+    <p class="eb mono">// contacto</p>
     <div class="contact__left">
-      <h1 class="contact__title">
-        Contanos qué
-        <br>
-        necesitás<span class="lime">.</span>
-      </h1>
-      <p class="contact__lead">Contanos qué tenés en mente, en qué etapa está tu proyecto y qué necesitás resolver.</p>
-      <p class="contact__lead">No hace falta que vengas con todo definido: podemos ordenar la idea juntos y encontrar la mejor forma de llevarla adelante.</p>
+      <h1 class="h2">Contanos qué<br><mark class="mk mk--ink">necesitás</mark><i class="d">.</i></h1>
+      <p class="cp__lead">Contanos qué tenés en mente, en qué etapa está tu proyecto y qué necesitás resolver.</p>
+      <p class="cp__lead">No hace falta que vengas con todo definido: podemos ordenar la idea juntos y encontrar la mejor forma de llevarla adelante.</p>
 
-      <ul class="contact__links mono">
+      <ul class="cp1__links mono">
         <li><span class="k">email</span> <a href="https://mail.google.com/mail/?view=cm&fs=1&to=contact.deploystudio@gmail.com" target="_blank" rel="noopener">contact.deploystudio@gmail.com</a></li>
         <li><span class="k">instagram</span> <a href="https://instagram.com/deploystudio_" target="_blank" rel="noopener">@deploystudio_</a></li>
         <li><span class="k">whatsapp</span> <a href="https://wa.me/5491125851237?text=%C2%A1Hola!%20Me%20gustar%C3%ADa%20empezar%20un%20proyecto%20con%20ustedes.%20%C2%BFCoordinamos%20una%20reuni%C3%B3n%3F" target="_blank" rel="noopener">Mariana - +54 9 11 2585-1237</a></li>
         <li><span class="k">whatsapp</span> <a href="https://wa.me/5491176262733?text=%C2%A1Hola!%20Me%20gustar%C3%ADa%20empezar%20un%20proyecto%20con%20ustedes.%20%C2%BFCoordinamos%20una%20reuni%C3%B3n%3F" target="_blank" rel="noopener">Ignacio - +54 9 11 7626-2733</a></li>
       </ul>
 
-      <div class="contact__audit">
-        <p class="contact__audit-text mono">¿Ya tenés un sitio y no sabés cómo está?</p>
-        <a href="/diagnostico" class="btn btn--ghost btn--sm">
+      <div class="cp1__audit">
+        <p class="cp1__audit-t mono">¿Ya tenés un sitio y no sabés cómo está?</p>
+        <a href="/diagnostico" class="btn btn--ink btn--sm" data-lab="analizar">
           Analizar mi sitio gratis <span class="btn__arrow">→</span>
         </a>
       </div>
     </div>
 
-    <form class="form" id="form" novalidate>
+    <form class="form cpf" id="form" novalidate>
       <!-- Trampa para bots: las personas no lo ven ni lo completan -->
       <div class="hp" aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden"><label>No completar este campo <input type="text" name="website" tabindex="-1" autocomplete="off" /></label></div>
       <div class="form__row">
@@ -231,11 +229,12 @@
 </section>
 
 <!-- ══════════════ PREGUNTAS ══════════════ -->
-<section class="section faq" id="preguntas">
+<section class="hs cp2 faq" id="preguntas" data-theme="paper">
+<div class="hs__in cp2__in">
   <div class="faq__side">
     <div class="section__head">
-      <span class="eyebrow mono">- Preguntas frecuentes</span>
-      <h2 class="section__title">Dudas<br>frecuentes<span class="lime">.</span></h2>
+      <p class="eb mono">// preguntas frecuentes</p>
+      <h2 class="h2 h2--s">Dudas<br>frecuentes<i class="d">.</i></h2>
       <p class="section__lead">Las consultas que más se repiten antes de arrancar un proyecto.</p>
     </div>
 
@@ -338,7 +337,7 @@
       </div>
     </li>
   </ul>
-
+</div>
 </section>
 
 </main>
@@ -395,6 +394,7 @@
 <script src="js/site-nav.js" defer></script>
 <script src="js/transicion.js" defer></script>
 <script src="js/chat.js" defer></script>
+<script src="js/home.js" defer></script>
 <script src="js/contacto.js" defer></script>
 
 </body>

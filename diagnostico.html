@@ -32,6 +32,7 @@
   crossorigin
 />
 
+<script>try{if(sessionStorage.getItem('deploy_pt'))document.documentElement.classList.add('pt-in')}catch(e){}</script>
 <link rel="stylesheet" href="css/styles.min.css" />
 <link rel="stylesheet" href="css/analiticas.css" />
 <link rel="stylesheet" href="css/seo.css" />
@@ -39,6 +40,15 @@
 
 </head>
 <body class="dash">
+<div class="pt" id="pt" aria-hidden="true">
+  <div class="pt__inner">
+    <span class="logo logo--lg"><span class="logo__slash">/</span><span class="logo__word">deploy</span><span class="logo__cursor">_</span></span>
+    <p class="pt__msg mono"><b>$</b> deploying <em id="ptDest">/</em></p>
+    <div class="pt__bar"><span></span></div>
+  </div>
+</div>
+
+
 
 <div class="spot" id="spot" aria-hidden="true"></div>
 
@@ -51,9 +61,10 @@
 
 <main class="dash-main">
 
-  <section class="dash-hero">
-    <span class="eyebrow mono">- Diagnóstico</span>
-    <h1>¿Cómo está tu página hoy?<span class="dots lime" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></h1>
+  <section class="dash-hero dg-hero">
+    <img class="dg-tabi" src="/img/tabi/estirarse.webp" alt="" width="120" height="300">
+    <span class="eyebrow mono">// diagnóstico</span>
+    <h1>¿Cómo está tu página <mark class="dg-mk">hoy?</mark><span class="dots lime" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></h1>
     <p class="dash-hero__sub">
       Pegá la URL de tu sitio y te devolvemos un diagnóstico real de SEO y
       velocidad, en palabras simples, sin tecnicismos. Es gratis y tarda
@@ -122,6 +133,7 @@
   <span class="footer__status"><i class="dot"></i> build: stable · v1.0.0</span>
 </footer>
 
+<script src="js/transicion.js" defer></script>
 <script src="js/diagnostico.js" defer></script>
 </body>
 </html>

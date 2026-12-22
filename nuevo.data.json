@@ -1,0 +1,151 @@
+{
+ "who": [
+  {
+   "cls": "lime",
+   "ico": "i-rocket",
+   "h": "Estás por hacer un lanzamiento de algo nuevo",
+   "p": "Un producto, una marca o un proyecto que necesita empezar con una presencia propia desde el día uno.",
+   "tag": "Landing page",
+   "href": "#servicios"
+  },
+  {
+   "cls": "ink",
+   "ico": "i-store",
+   "h": "Tu negocio necesita un lugar propio",
+   "p": "Tenés un estudio, consultorio, empresa o negocio y necesitás una web que lo presente.",
+   "tag": "Sitio institucional",
+   "href": "#servicios"
+  },
+  {
+   "cls": "paper",
+   "ico": "i-cart",
+   "h": "Vendés productos y querés hacerlo online",
+   "p": "Tenés stock, catálogo o producción propia y querés vender directamente desde tu propia tienda online.",
+   "tag": "Tienda online",
+   "href": "#servicios"
+  },
+  {
+   "cls": "ink",
+   "ico": "i-devices",
+   "h": "Tu negocio crece, pero sigue siendo manual",
+   "p": "Turnos, pedidos, reservas o datos que todavía manejás entre planillas, cuadernos y mensajes.",
+   "tag": "Web app",
+   "href": "#servicios"
+  },
+  {
+   "cls": "paper",
+   "ico": "i-image",
+   "h": "Tu trabajo se ve, pero no como debería",
+   "p": "Tenés proyectos para mostrar y necesitás un espacio propio donde el trabajo sea protagonista.",
+   "tag": "Portfolio",
+   "href": "#servicios"
+  },
+  {
+   "cls": "lime",
+   "ico": "i-edit",
+   "h": "¿No te viste en ninguno?",
+   "p": "Escribinos igual, nosotros lo resolvemos.",
+   "tag": "Hablemos",
+   "href": "/contacto"
+  }
+ ],
+ "steps": [
+  {
+   "n": "01",
+   "h": "Briefing",
+   "p": "Arrancamos entendiendo tu proyecto: qué hacés, a quién le hablás y qué necesitás resolver. Definimos alcance, tiempos y próximos pasos.",
+   "m": "objetivos definidos"
+  },
+  {
+   "n": "02",
+   "h": "Diseño",
+   "p": "Le damos forma al concepto y definimos cómo se va a ver. Lo revisás con nosotros y lo ajustamos hasta encontrar la dirección correcta.",
+   "m": "propuesta aprobada"
+  },
+  {
+   "n": "03",
+   "h": "Desarrollo",
+   "p": "Convertimos el diseño en algo listo para usar, ya sea desarrollando el proyecto digital o aplicando la identidad a sus distintas piezas.",
+   "m": "desarrollo finalizado"
+  },
+  {
+   "n": "04",
+   "h": "Deploy & entrega",
+   "p": "Dejamos todo listo para usar: publicamos y configuramos lo digital, o entregamos los archivos finales de identidad. Te acompañamos durante los primeros 30 días.",
+   "m": "entrega completa"
+  }
+ ],
+ "post": [
+  {
+   "ico": "i-chart",
+   "h": "Sabés qué está pasando",
+   "p": "Las métricas quedan configuradas para que puedas seguir las visitas, de dónde llegan, qué páginas recorren y qué acciones realizan en tu sitio.",
+   "tag": "analytics siempre activas"
+  },
+  {
+   "ico": "i-edit",
+   "h": "Lo actualizás cuando quieras",
+   "p": "Si tu proyecto lo necesita, podemos conectarlo a un panel simple para cambiar textos, fotos, proyectos, precios, productos o stock sin tocar código.",
+   "tag": "el contenido queda en tus manos"
+  },
+  {
+   "ico": "i-buoy",
+   "h": "Podemos seguir cerca",
+   "p": "También ofrecemos mantenimiento para ocuparnos de actualizaciones, cambios de contenido, ajustes, rendimiento y cualquier cosa que vaya apareciendo con el uso.",
+   "tag": "mantenimiento opcional"
+  },
+  {
+   "ico": "i-sprout",
+   "h": "Tu proyecto puede seguir creciendo",
+   "p": "Una nueva sección, otra funcionalidad, una integración o algo que hoy todavía no necesitás. Lo que construimos puede seguir evolucionando con tu proyecto.",
+   "tag": "nada queda cerrado para siempre"
+  }
+ ],
+ "incl": [
+  {
+   "ico": "i-devices",
+   "t": "Diseño personalizado adaptado a celular, tablet y computadora",
+   "tip": "El sitio se ve y funciona bien en cualquier pantalla, sin versiones aparte: celular, tablet o computadora."
+  },
+  {
+   "ico": "i-gauge",
+   "t": "Optimización de velocidad y rendimiento",
+   "tip": "Cuidamos el peso de las imágenes y del código para que la página cargue rápido, en cualquier conexión."
+  },
+  {
+   "ico": "i-globe",
+   "t": "Dominio .com.ar por 1 año",
+   "tip": "Tu dirección web, por ejemplo tumarca.com.ar. Si ya tenés una trabajamos sobre esa; si no, te ayudamos a elegirla y registrarla. Queda siempre a tu nombre."
+  },
+  {
+   "ico": "i-server",
+   "t": "Hosting por 1 año",
+   "tip": "El lugar donde vive tu sitio para estar online todos los días. Lo dejamos publicado y configurado por 1 año."
+  },
+  {
+   "ico": "i-shield",
+   "t": "Certificado de seguridad SSL",
+   "tip": "El candadito del navegador: protege la conexión de quienes visitan tu sitio y evita el cartel de \"sitio no seguro\"."
+  },
+  {
+   "ico": "i-search",
+   "t": "Configuración SEO básica",
+   "tip": "Dejamos lo esencial listo (títulos, descripciones y estructura) para que Google entienda de qué trata tu sitio."
+  },
+  {
+   "ico": "i-chart",
+   "t": "Google Analytics configurado",
+   "tip": "Las métricas quedan listas para que veas cuántas personas entran, de dónde llegan, qué páginas visitan y qué acciones realizan."
+  },
+  {
+   "ico": "i-buoy",
+   "t": "30 días de soporte después de la entrega",
+   "tip": "Durante los primeros 30 días estamos disponibles para acompañarte con cualquier ajuste o duda que aparezca."
+  },
+  {
+   "ico": "i-edit",
+   "t": "Panel para actualizar textos e imágenes",
+   "tip": "Cuando el proyecto lo necesita, un panel conectado al sitio para cambiar textos, fotos, productos o precios sin tocar código. Te mostramos cómo usarlo antes de entregar."
+  }
+ ]
+}

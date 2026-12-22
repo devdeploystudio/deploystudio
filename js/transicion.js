@@ -14,12 +14,12 @@
   const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Páginas que tienen la cortina (las demás se abren sin transición)
-  const DESTINOS = { '/': 'inicio', '/nosotros': 'nosotros', '/contacto': 'contacto' };
+  const DESTINOS = { '/': 'inicio', '/nosotros': 'nosotros', '/contacto': 'contacto', '/proyecto': 'proyecto', '/diagnostico': 'diagnóstico' };
   const clave = p => p.replace(/index\.html$/, '').replace(/\.html$/, '').replace(/(.)\/$/, '$1') || '/';
 
-  const COVER_MS = 340;   // lo que tarda en subir la cortina
-  const HOLD_MS = 720;    // pausa con la cortina cubriendo, ya en la página nueva (para que se alcance a leer)
-  const LEAVE_MS = 520;   // lo que tarda en irse
+  const COVER_MS = 220;   // lo que tarda en subir la cortina
+  const HOLD_MS = 240;    // pausa con la cortina cubriendo, ya en la página nueva (para que se alcance a leer)
+  const LEAVE_MS = 300;   // lo que tarda en irse
 
   // ── Llegada: la página nueva arranca tapada y la cortina se levanta ──
   if(html.classList.contains('pt-in')){
@@ -51,9 +51,9 @@
     if(u.origin !== location.origin) return;
     const k = clave(u.pathname);
     if(!(k in DESTINOS)) return;
-    if(k === clave(location.pathname)) return;   // misma página (anclas): sin cortina
+    if(k === clave(location.pathname) && u.search === location.search) return;   // misma página (anclas): sin cortina
     e.preventDefault();
-    const nombre = DESTINOS[k];
+    const nombre = k === '/proyecto' ? 'proyectos/' + (u.searchParams.get('p') || '') : DESTINOS[k];
     try{ sessionStorage.setItem('deploy_pt', nombre); }catch(err){}
     if(dest) dest.textContent = nombre;
     pt.classList.remove('is-leave');

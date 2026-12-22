@@ -13,7 +13,11 @@
   const MENSAJE_WA = '¡Hola! Me gustaría empezar un proyecto con ustedes. ¿Coordinamos una reunión?';
   const wa = n => 'https://wa.me/' + n + '?text=' + encodeURIComponent(MENSAJE_WA);
 
-  const SALUDO = '¡Hola! Soy el asistente de Deploy. ¿Qué querés saber?';
+  const SALUDO = '¡Hola! Soy Tabi, la pestañita de Deploy. Contame qué necesitás o elegí una opción.';
+
+  // Tabi (el personaje) es la cara del asistente: la imagen y el CSS salen de la misma carpeta que este archivo
+  const BASE = (document.currentScript && document.currentScript.src) ? document.currentScript.src.replace(/js\/chat\.js.*$/, '') : '/';
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = BASE + 'css/tabi-chat.css'; document.head.appendChild(css);
 
   // q: texto del botón del menú · a: párrafos de la respuesta ·
   // links: botones de acción al final (primary = lima)
@@ -87,12 +91,12 @@
   const OCULTOS = [
     {
       re: /^(hola|holi|buenas|buen dia|buenos dias|buenas tardes|buenas noches|hey|que tal)\b/,
-      a: ['¡Hola! Contame qué necesitás o elegí una de estas opciones.'],
+      a: ['¡Hola! Soy Tabi. Contame qué necesitás o elegí una de estas opciones.'],
       todos: true,
     },
     {
       re: /gracias|genial|perfecto|excelente|buenisimo|^ok\b|^dale\b|listo\b/,
-      a: ['¡De nada! Si te queda alguna duda, acá estoy.'],
+      a: ['¡De nada! Si te queda alguna duda, acá sigo (no me muevo de la pestaña).'],
     },
     {
       re: /proyectos (anteriores|previos|hechos|realizados)|ejemplos|referencias|casos|clientes|trabajos|que hicieron|que han hecho|ya hicieron/,
@@ -137,25 +141,26 @@
 
   const lanzador = el('button', 'chat__launcher');
   lanzador.type = 'button';
-  lanzador.setAttribute('aria-label', 'Abrir el asistente');
+  lanzador.setAttribute('aria-label', 'Abrir el chat con Tabi');
   lanzador.setAttribute('aria-expanded', 'false');
   lanzador.setAttribute('aria-controls', 'chatPanel');
-  lanzador.innerHTML =
+  lanzador.classList.add('is-tabi');
+  lanzador.innerHTML = '<img class="chat__tabi" src="' + BASE + 'img/tabi/avatar.webp" alt="" width="46" height="46">' +
     '<svg class="chat__ico chat__ico--open" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6.5L7 20.5V17H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg>' +
     '<svg class="chat__ico chat__ico--close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
   const panel = el('section', 'chat__panel');
   panel.id = 'chatPanel';
   panel.setAttribute('role', 'dialog');
-  panel.setAttribute('aria-label', 'Asistente de Deploy Studio');
+  panel.setAttribute('aria-label', 'Chat con Tabi, el asistente de Deploy Studio');
   panel.hidden = true;
 
-  const cab = el('header', 'chat__head');
-  const titulo = el('span', 'chat__title mono');
-  titulo.innerHTML = '<i class="chat__dot"></i>/deploy<span class="chat__cursor">_</span> · asistente';
+  const cab = el('header', 'chat__head chat__head--tabi');
+  const titulo = el('span', 'chat__who');
+  titulo.innerHTML = '<span class="chat__av"><img src="' + BASE + 'img/tabi/avatar.webp" alt=""></span><span class="chat__name"><b>Tabi</b><small><i></i>de /deploy<span class="chat__cursor">_</span></small></span>';
   const cerrar = el('button', 'chat__x');
   cerrar.type = 'button';
-  cerrar.setAttribute('aria-label', 'Cerrar el asistente');
+  cerrar.setAttribute('aria-label', 'Cerrar el chat');
   cerrar.textContent = '✕';
   cab.append(titulo, cerrar);
 
@@ -168,9 +173,9 @@
   const campo = el('input', 'chat__input');
   campo.type = 'text';
   campo.maxLength = 300;
-  campo.placeholder = 'Escribí tu consulta…';
+  campo.placeholder = 'Escribile a Tabi…';
   campo.autocomplete = 'off';
-  campo.setAttribute('aria-label', 'Escribí tu consulta');
+  campo.setAttribute('aria-label', 'Escribile a Tabi');
   const enviar = el('button', 'chat__send');
   enviar.type = 'submit';
   enviar.setAttribute('aria-label', 'Enviar');
@@ -179,6 +184,12 @@
 
   panel.append(cab, log, form);
   document.body.append(panel, lanzador);
+
+  const hello = el('div', 'chat__hello');
+  hello.innerHTML = '¡Hola! Soy <b>Tabi</b>. ¿Te ayudo con algo?';
+  hello.setAttribute('aria-hidden', 'true');
+  document.body.append(hello);
+  try { if(!sessionStorage.getItem('deploy_tabi_hello') && !REDUCED){ setTimeout(() => { if(!panel.classList.contains('is-open')){ hello.classList.add('is-on'); setTimeout(() => hello.classList.remove('is-on'), 6500); } sessionStorage.setItem('deploy_tabi_hello','1'); }, 7000); } } catch(e) {}
 
   /* ── Conversación ── */
   let iniciado = false, ocupado = false;
@@ -256,6 +267,8 @@
     fila.push(...chipsMenu(actual));
     fila.push(chip('↺ Volver al inicio', volverAlInicio));
     poner(fila);
+    const preg = [...log.querySelectorAll('.chat__msg--user')].pop();
+    if(preg) log.scrollTop += preg.getBoundingClientRect().top - log.getBoundingClientRect().top - 10;
     ocupado = false;
   }
 
@@ -276,8 +289,8 @@
     if(nodo) return responder(nodo, false);
 
     return contestar([
-      'Gracias por tu mensaje. Para darte una respuesta bien armada, lo mejor es charlarlo directo: escribinos por WhatsApp con tu consulta ya cargada.',
-      'También podés preguntarme por servicios, plazos, pagos, qué incluye, dominio o actualizaciones.',
+      'Uy, esa no me la sé. Para darte una respuesta bien armada, lo mejor es charlarlo directo con Nacho o Maru: escribinos por WhatsApp con tu consulta ya cargada.',
+      'Yo te puedo contar de servicios, plazos, pagos, qué incluye, dominio o actualizaciones.',
     ], derivar(texto), RELACIONADAS);
   }
   function derivar(texto){
@@ -305,6 +318,7 @@
     t.remove();
     burbuja(SALUDO, 'bot');
     mostrarMenu();
+    log.scrollTop = 0;
   }
 
   /* ── Abrir / cerrar ── */
@@ -313,7 +327,8 @@
     requestAnimationFrame(() => panel.classList.add('is-open'));
     lanzador.classList.add('is-open');
     lanzador.setAttribute('aria-expanded', 'true');
-    lanzador.setAttribute('aria-label', 'Cerrar el asistente');
+    lanzador.setAttribute('aria-label', 'Cerrar el chat');
+    hello.classList.remove('is-on');
     if(!iniciado) iniciar();
     if(typeof gtag === 'function') gtag('event', 'chat_open');
   }
@@ -321,7 +336,7 @@
     panel.classList.remove('is-open');
     lanzador.classList.remove('is-open');
     lanzador.setAttribute('aria-expanded', 'false');
-    lanzador.setAttribute('aria-label', 'Abrir el asistente');
+    lanzador.setAttribute('aria-label', 'Abrir el chat con Tabi');
     setTimeout(() => { if(!panel.classList.contains('is-open')) panel.hidden = true; }, REDUCED ? 0 : 220);
   }
 
