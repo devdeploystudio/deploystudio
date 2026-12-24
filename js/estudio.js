@@ -300,6 +300,15 @@
     return items.filter(i => !pos.has(i.id)).concat(items.filter(i => pos.has(i.id)).sort((a, b) => pos.get(a.id) - pos.get(b.id)));
   }
 
+  // Las programadas se ven hasta que salen. Una que ya salió desde acá pero todavía no figura en
+  // el feed de Instagram se sigue mostrando 5 minutos por las dudas (el Worker vuelve a traer el
+  // feed apenas publica); pasado ese rato, si no está en el feed es porque se borró en Instagram.
+  const GRACIA_FEED_MS = 5 * 60 * 1000;
+  function recienPublicada(p){
+    const t = Date.parse(p.publishedAt);
+    return !!t && Date.now() - t < GRACIA_FEED_MS;
+  }
+
   function baseTiles(){
     const livePosts = new Set(state.feed.items.map(i => i.id));
     const tiles = [];
@@ -307,7 +316,7 @@
     if(!state.onlyLive){
       const up = state.posts.filter(p => p.platform === 'instagram' && p.kind !== 'story' && (
         p.status === 'scheduled' || p.status === 'publishing' || p.status === 'failed' ||
-        (p.status === 'published' && !livePosts.has(p.igMediaId)) ||
+        (p.status === 'published' && !livePosts.has(p.igMediaId) && recienPublicada(p)) ||
         (state.drafts && (p.status === 'draft' || p.status === 'ready'))));
       up.sort((a, b) => (Date.parse(b.scheduledAt) || Infinity) - (Date.parse(a.scheduledAt) || Infinity));
       up.forEach(p => tiles.push({ key: p.id, kind: p.status === 'published' ? 'live' : 'plan', post: p, thumb: p.thumb, type: p.kind,
