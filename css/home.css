@@ -117,7 +117,7 @@ html.hb-wait .ln > span { animation-play-state: paused; }
 @keyframes obPop { 40% { transform: translateY(-4vh) scale(1.12); } }
 
 .term { position: absolute; z-index: 2; left: 50%; top: 52%; width: min(92%, 520px); transform: translate(-50%, -50%); background: #000; color: var(--paper); border: 1px solid #000; box-shadow: 8px 8px 0 var(--lime); }
-.term__tabi { position: absolute; right: 7%; top: 0; width: min(17vh, 120px); height: auto; transform: translateY(-62%); z-index: 4; pointer-events: none; }
+.term__tabi { position: absolute; right: 7%; top: 0; width: min(17vh, 120px); height: auto; transform: translateY(-62%); z-index: 4; pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-drag: none; }
 .term__bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid #242424; font-size: 11px; color: var(--stone); }
 .term__dots { display: inline-flex; gap: 6px; } .term__dots i { width: 9px; height: 9px; border-radius: 50%; background: #333; } .term__dots i:first-child { background: var(--lime); }
 .term__body { padding: clamp(12px, 2.4vh, 20px) 16px; font-size: clamp(11px, 1.65vh, 13.5px); line-height: 1.75; min-height: clamp(150px, 26vh, 250px); white-space: pre-wrap; color: var(--paper); }
@@ -940,3 +940,17 @@ img.is-tabi { pointer-events: auto; cursor: pointer; }
 .h .hv__lap .hv__key:hover, .h .hv__lap.is-off .hv__key:hover { left: 8.2%; transform: none; background: #555; color: #fff; }
 .h .hv__lap .hv__key:active { transform: scale(.9); }
 @media (max-width: 900px) { .h .hv__lap .hv__key, .h .hv__lap.is-off .hv__key { width: 21px; height: 21px; font-size: 10px; bottom: 9%; } }
+
+/* ---------- Tabi: agarralo, tiralo y baja en paracaídas ---------- */
+.term__tabi.is-away { visibility: hidden; }
+.term__tabi.is-back { animation: tabiBack .55s var(--ease); }
+@keyframes tabiBack { 0% { scale: 1 .82; } 55% { scale: 1 1.06; } 100% { scale: 1 1; } }
+.tfly { position: absolute; left: 0; top: 0; z-index: 9; display: none; pointer-events: none; will-change: transform; }
+/* todas las poses miden lo mismo de alto y apoyan los pies en la misma línea */
+.tfly img { position: absolute; left: 50%; bottom: 0; height: 100%; width: auto; max-width: none; translate: -50% 0; }
+.tfly.is-held { cursor: grabbing; }
+.tfly__chute { position: absolute; left: -35%; width: 170%; height: auto; bottom: 89.7%; overflow: visible; transform: scale(.05); transform-origin: 50% 100%; opacity: 0; transition: transform .5s var(--ease), opacity .2s; pointer-events: none; }
+.tfly.has-chute .tfly__chute { transform: scale(1); opacity: 1; }
+.tfly.is-down .tfly__chute { transform: translateY(34%) scale(1.05, .14); opacity: 0; transition: transform .6s var(--ease), opacity .8s .4s; }
+.tfly__bub { position: absolute; left: 100%; top: 8%; margin-left: 6px; background: var(--lime); color: #000; border: 1.5px solid #000; padding: 4px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; transform: scale(.6); transform-origin: 0 50%; opacity: 0; transition: opacity .15s, transform .35s var(--ease); }
+.tfly__bub.is-on { opacity: 1; transform: scale(1); }

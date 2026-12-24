@@ -376,7 +376,7 @@
     if (innerWidth <= 900) { cv.style.display = 'none'; if (tip) tip.style.display = 'none'; return; } // en celular y tablet vertical no hay pelotitas: el scroll manda
     var ctx = cv.getContext('2d'), dpr = 1, W = 0, H = 0, floorY = 0, topY = 0;
     var balls = [], grab = null, ptr = { x: 0, y: 0, hist: [] }, visible = true, raf = 0, last = 0, spawned = false, touched = false;
-    var G = 1700, REST = .66, AIR = .12; cv.__balls = balls; cv.__obst = function () { return obst; };
+    var G = 1700, REST = .66, AIR = .12; cv.__balls = balls; cv.__obst = function () { return obst; }; cv.__refresh = function () { refreshObs(); };
     var SPEC = [ // [radio relativo, color, etiqueta]
       [1.7, 'lime', '/'], [1.25, 'ink', '_'], [1, 'lime', ''], [.8, 'paper', ''], [1.45, 'ink', '↵'],
       [.9, 'lime', ''], [.7, 'ink', ''], [1.1, 'paper', '01'], [.75, 'lime', ''], [1.3, 'ink', '']
@@ -386,7 +386,7 @@
     var obst = [];
     function refreshObs() {
       var hb = hero.getBoundingClientRect(); obst = [];
-      $$('.term, .hh__cta .btn, .term__tabi', hero).forEach(function (el) { var r = el.getBoundingClientRect(), t = el.classList.contains('term__tabi'), ix = t ? r.width * .16 : 0, iy = t ? r.height * .08 : 0; if (r.width > 4) obst.push({ x: r.left - hb.left + ix, y: r.top - hb.top + iy, w: r.width - ix * 2, h: r.height - iy * 2, tabi: t }); });
+      $$('.term, .hh__cta .btn, .term__tabi', hero).forEach(function (el) { if (el.classList.contains('is-away')) return; var r = el.getBoundingClientRect(), t = el.classList.contains('term__tabi'), ix = t ? r.width * .16 : 0, iy = t ? r.height * .08 : 0; if (r.width > 4) obst.push({ x: r.left - hb.left + ix, y: r.top - hb.top + iy, w: r.width - ix * 2, h: r.height - iy * 2, tabi: t }); });
     }
     function rectHit(b, o, h) {
       var qx = Math.max(o.x, Math.min(b.x, o.x + o.w)), qy = Math.max(o.y, Math.min(b.y, o.y + o.h)), dx = b.x - qx, dy = b.y - qy, d2 = dx * dx + dy * dy, nx, ny, pen;
@@ -669,6 +669,139 @@
       if (Math.abs(x - lastX) > 26) { lastX = x; fi = (fi + 1) % frames.length; if (!done) tabi.src = 'img/tabi/' + frames[fi] + '.webp'; }
       var end = q >= .995; if (end !== done) { done = end; road.classList.toggle('is-done', end); tabi.src = 'img/tabi/' + (end ? 'festejar' : frames[fi]) + '.webp'; }
     } });
+  });
+
+  /* ---------- Tabi: agarralo, tiralo y baja en paracaídas ---------- */
+  safe('tabi-vuelo', function () {
+    var hero = $('.hh'), cv = $('#ameba'), seat = $('.term__tabi', hero);
+    if (!hero || !seat || innerWidth <= 900 || reduce) return;
+    var POSES = ['sorpresa', 'saltar', 'parado', 'golpeado', 'rascarse', 'sentado-borde'];
+    POSES.forEach(function (n) { var i = new Image(); i.src = 'img/tabi/' + n + '.webp'; });
+
+    // el "otro" Tabi: el que vuela. Mientras vuela, el sentado se esconde.
+    var fly = D.createElement('div'); fly.className = 'tfly'; fly.setAttribute('aria-hidden', 'true');
+    fly.innerHTML =
+      '<svg class="tfly__chute" viewBox="0 0 200 150" aria-hidden="true"><g stroke="#000" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">' +
+      '<path fill="none" d="M8 70 L53 150 M45 70 L53 150 M82 70 L53 150 M118 70 L148 150 M155 70 L148 150 M192 70 L148 150"/>' +
+      '<path fill="#84E600" d="M8 70 C8 28 48 4 100 4 C152 4 192 28 192 70 Q173.5 56 155 70 Q136.5 56 118 70 Q100 56 82 70 Q63.5 56 45 70 Q26.5 56 8 70 Z"/>' +
+      '<path fill="#000" d="M100 4 Q88 30 82 70 Q100 56 118 70 Q112 30 100 4 Z"/>' +
+      '<path fill="none" d="M100 4 Q70 30 45 70 M100 4 Q130 30 155 70"/></g></svg>' +
+      '<img alt="" draggable="false"><span class="tfly__bub mono"></span>';
+    hero.appendChild(fly);
+    var img = $('img', fly), bub = $('.tfly__bub', fly);
+
+    var W = 0, H = 0, floorY = 0, topY = 70, tw = 0, th = 0;
+    var st = 'seat', x = 0, y = 0, vx = 0, vy = 0, ang = 0, tm = 0, tf = 0, last = 0, raf = 0;
+    var ptr = { x: 0, y: 0, hist: [] }, off = { x: 0, y: 0 }, down = null, timers = [], bubT = 0, chuteOn = false, rt = null, visible = true;
+    var G = 1700, AIR = .12, REST = .5, FALL = 150;
+
+    function local(e) { var b = hero.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
+    function seatPos() { var r = seat.getBoundingClientRect(), b = hero.getBoundingClientRect(); return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height }; }
+    function measure() { var b = hero.getBoundingClientRect(); W = b.width; H = b.height; floorY = H - Math.max(14, H * .035); }
+    function pose(n) { img.src = 'img/tabi/' + n + '.webp'; }
+    function after(ms, fn) { timers.push(setTimeout(fn, ms)); }
+    function clearT() { timers.forEach(clearTimeout); timers = []; }
+    function say(t, ms) { bub.textContent = t; bub.classList.add('is-on'); clearTimeout(bubT); bubT = setTimeout(function () { bub.classList.remove('is-on'); }, ms || 1500); }
+    function chute(on) { chuteOn = on; fly.classList.toggle('has-chute', on); fly.classList.remove('is-down'); }
+    function refresh() { if (cv && cv.__refresh) cv.__refresh(); }
+    function draw() {
+      fly.style.transformOrigin = chuteOn ? '50% -80%' : '50% 35%';
+      fly.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) rotate(' + ang.toFixed(2) + 'deg)';
+    }
+    function wake() { if (!raf && visible) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+
+    function pickUp(e) {
+      measure(); var s = seatPos(); tw = s.w; th = s.h; x = s.x; y = s.y; vx = vy = 0; ang = 0;
+      fly.style.width = tw + 'px'; fly.style.height = th + 'px'; fly.style.display = 'block'; pose('sorpresa'); chute(false);
+      seat.classList.add('is-away'); refresh();
+      var p = local(e); off.x = p.x - x; off.y = p.y - y; st = 'held'; fly.classList.add('is-held'); tm = 0; draw(); wake();
+      if (cv) cv.style.pointerEvents = 'none';
+    }
+    function release() {
+      fly.classList.remove('is-held');
+      var h = ptr.hist, n = performance.now(); vx = 0; vy = 0;
+      if (h.length > 1 && n - h[h.length - 1][0] < 120) {
+        var f = h[0], l = h[h.length - 1], dt = Math.max(.016, (l[0] - f[0]) / 1000);
+        vx = Math.max(-3000, Math.min(3000, (l[1] - f[1]) / dt)); vy = Math.max(-3000, Math.min(3000, (l[2] - f[2]) / dt));
+      }
+      st = 'fly'; tf = 0; say(Math.hypot(vx, vy) > 1500 ? '¡¡Aaaah!!' : '¡Ey, bajame!', 1300); wake();
+    }
+
+    seat.addEventListener('pointerdown', function (e) {
+      if (e.button || st !== 'seat') return;
+      var p = local(e); down = { x: e.clientX, y: e.clientY, p: p, t: performance.now() };
+      ptr.x = p.x; ptr.y = p.y; ptr.hist = [[performance.now(), p.x, p.y]];
+    });
+    D.addEventListener('pointermove', function (e) {
+      if (!down && st !== 'held') return;
+      var p = local(e); ptr.x = p.x; ptr.y = p.y; var n = performance.now(); ptr.hist.push([n, p.x, p.y]); while (ptr.hist.length && n - ptr.hist[0][0] > 90) ptr.hist.shift();
+      // recién cuando lo arrastrás un poco se "levanta" (un clic solo sigue haciendo que hable)
+      if (down && st === 'seat' && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { var d = down; down = null; pickUp(e); off.x = d.p.x - x; off.y = d.p.y - y; }
+    }, { passive: true });
+    function up() { down = null; if (st === 'held') release(); }
+    D.addEventListener('pointerup', up); D.addEventListener('pointercancel', up);
+
+    function land(hard) {
+      st = 'landed'; y = floorY - th; vx = vy = 0; ang = 0;
+      fly.classList.add('is-down'); chuteOn = false; fly.classList.remove('has-chute');
+      pose(hard ? 'golpeado' : 'parado'); say(hard ? '¡Auch!' : '¡Aterrizaje perfecto!', 1200);
+      after(hard ? 1300 : 1000, function () {
+        pose('rascarse'); say('Mmm... ¿cómo subo?', 1100);
+        after(1000, function () {
+          measure(); var s = seatPos(); rt = { x0: x, y0: y, t0: tm, dur: 2.2 + Math.max(0, (y - s.y)) / 650 };
+          chute(true); pose('saltar'); say('¡Allá voy!', 1300); st = 'return'; wake();
+        });
+      });
+    }
+    function arrive() {
+      st = 'seat'; clearT(); chute(false); fly.style.display = 'none'; bub.classList.remove('is-on');
+      seat.classList.remove('is-away'); seat.src = 'img/tabi/sentado-borde.webp'; refresh();
+      seat.classList.remove('is-back'); void seat.offsetWidth; seat.classList.add('is-back');
+    }
+    function reset() { if (st === 'seat') return; clearT(); down = null; arrive(); }
+
+    function update(dt) {
+      tm += dt;
+      if (st === 'held') {
+        var tx = ptr.x - off.x, ty = ptr.y - off.y;
+        vx = Math.max(-3800, Math.min(3800, (tx - x) * 22)); vy = Math.max(-3800, Math.min(3800, (ty - y) * 22));
+        x += vx * dt; y += vy * dt; ang += (Math.max(-22, Math.min(22, vx * .012)) - ang) * Math.min(1, dt * 10);
+        x = Math.max(0, Math.min(W - tw, x)); y = Math.max(topY, Math.min(floorY - th, y));
+      } else if (st === 'fly' || st === 'chute') {
+        tf += dt;
+        if (st === 'fly') {
+          vy += G * dt; var d = Math.pow(1 - AIR, dt); vx *= d; vy *= d;
+          ang += (Math.max(-25, Math.min(25, vx * .01)) - ang) * Math.min(1, dt * 6);
+          // si todavía queda altura, se abre el paracaídas
+          if (tf > .3 && vy > 120 && floorY - (y + th) > 130) { st = 'chute'; chute(true); pose('saltar'); say('¡Paracaídas!', 1100); tm = 0; }
+        } else {
+          vy += (FALL - vy) * Math.min(1, dt * 3.2);
+          vx += (Math.sin(tm * 1.9) * 55 - vx) * Math.min(1, dt * 2);
+          ang = Math.sin(tm * 1.9 - .6) * 9;
+        }
+        x += vx * dt; y += vy * dt;
+        if (x < 0) { x = 0; if (vx < 0) vx *= -REST; } if (x > W - tw) { x = W - tw; if (vx > 0) vx *= -REST; }
+        if (y < topY) { y = topY; if (vy < 0) vy *= -REST; }
+        if (y + th >= floorY) land(st === 'fly' && vy > 650);
+      } else if (st === 'return') {
+        var s = seatPos(), u = Math.min(1, (tm - rt.t0) / rt.dur), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+        x = rt.x0 + (s.x - rt.x0) * e + Math.sin(u * Math.PI * 3) * 34 * (1 - e);
+        y = rt.y0 + (s.y - rt.y0) * e; ang = Math.sin(tm * 2.1) * 8 * (1 - u);
+        if (u >= 1) arrive();
+      }
+    }
+    function frame(ts) {
+      raf = 0; var dt = Math.min(.033, (ts - last) / 1000 || .016); last = ts;
+      update(dt); if (st !== 'seat') { draw(); raf = requestAnimationFrame(frame); }
+    }
+
+    // si te vas del hero con Tabi de paseo, vuelve a su lugar
+    new IntersectionObserver(function (es) {
+      visible = es[0].isIntersecting;
+      if (es[0].intersectionRatio < .05) reset(); else if (st !== 'seat') wake();
+    }, { threshold: [0, .05] }).observe(hero);
+    addEventListener('resize', function () { measure(); if (st !== 'seat') reset(); });
+    measure();
   });
 
   /* ---------- Tabi contesta cuando lo clickeás ---------- */
