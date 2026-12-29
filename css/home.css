@@ -1109,3 +1109,42 @@ img.is-tabi { pointer-events: auto; cursor: pointer; }
   html.fijo .hg .hg__win { height: 19svh; }
   html.fijo .hg .hg__lead { display: none; }
 }
+
+/* ═══ celular, segunda vuelta (lo que marcó Maru en su teléfono) ═══ */
+@media (max-width: 599px) {
+  /* portada: la terminal ocupa lo que queda, entera */
+  html.fijo .hh { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 0; padding-top: calc(var(--nav) + 1.6svh); }
+  html.fijo .hh .hh__copy { flex: none; }
+  html.fijo .hh .hh__stage { flex: 1 1 0; min-height: 0; height: auto; margin: 0; }
+  html.fijo .hh .term { top: max(44px, 7.5svh); bottom: 16px; left: 0; width: calc(100% - 8px); transform: none; display: flex; flex-direction: column; }
+  html.fijo .hh .term__body { flex: 1 1 0; height: auto; min-height: 0; padding: 8px 12px; }
+  html.fijo .hh .term__foot { flex: none; flex-wrap: nowrap; }
+  html.fijo .hh .term__chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+  html.fijo .hh .term__chips button { flex: none; }
+  html.fijo .hh .term__go { flex: none; }
+  html.fijo .hh .hh__hint { display: none; }
+
+  /* identidad: las láminas con todo el ancho */
+  html.fijo .hid .hid__in { align-items: stretch; }
+  html.fijo .hid .hid__boards { width: 100%; flex: 0 1 auto; height: min(74vw, 38svh); min-height: 0; }
+  html.fijo .hid .hid__b { width: auto; height: 82%; max-width: 86%; }
+
+  /* juego: ticket en dos columnas y ventana más baja */
+  html.fijo .hg .hg__slip h3 { font-size: 19px; }
+  html.fijo .hg .hg__slip ul { grid-template-columns: 1fr 1fr; gap: 2px 8px; margin-top: 4px; padding-top: 4px; }
+  html.fijo .hg .hg__slip li { font-size: 11.5px; gap: 6px; line-height: 1.2; }
+  html.fijo .hg .hg__slip li i { width: 12px; height: 12px; }
+  html.fijo .hg .hg__win { height: 21svh; }
+  html.fijo .hg .hg__foot { padding: 6px 10px; }
+  html.fijo .hg .hg__deploy { padding: 7px 14px; min-height: 0; }
+  html.fijo .hg .hg__bar { padding-block: 5px; }
+  html.fijo .hg.is-done .hg__win { height: 52svh; }
+  /* el botón del chat no tapa la terminal ni las piezas */
+  html.fab-fuera .chat__launcher { opacity: 0; pointer-events: none; }
+}
+/* servicios: la notebook a la izquierda y el celular con su proporción */
+@media (max-width: 599px) {
+  html.fijo .hv .hv__devices { height: 27svh; display: block; position: relative; padding: 0; }
+  html.fijo .hv .hv__devices > .hv__lap { position: absolute; left: -6px; right: auto; top: auto; bottom: 0; margin: 0; width: calc(100% - 54px); max-width: 44svh; height: auto; aspect-ratio: 1507 / 925; }
+  html.fijo .hv .hv__devices > .hv__ph { position: absolute; right: 0; top: auto; bottom: 0; height: 100%; width: auto; aspect-ratio: 9 / 19.3; }
+}

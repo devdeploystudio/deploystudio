@@ -345,3 +345,8 @@ html:not(.dp-auth-ok) .dash-main{display:none}
   .dash-donut{flex-direction:column;align-items:flex-start}
   .dash-card{padding:22px 20px}
 }
+
+/* celular: una card por fila (con dos o tres quedaban muy finitas) */
+@media (max-width:700px){
+  .dash-card--span4,.dash-card--span5,.dash-card--span6,.dash-card--span7{flex:1 1 100%}
+}

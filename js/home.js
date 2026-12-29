@@ -17,7 +17,8 @@
   var clamp = function (v, a, b) { a = a === undefined ? 0 : a; b = b === undefined ? 1 : b; return Math.min(b, Math.max(a, v)); };
   var lerp = function (a, b, t) { return a + (b - a) * t; };
   /* secciones fijas: en compu siempre; en celular y tablet, si la pantalla tiene alto suficiente */
-  var wide = function () { return innerWidth > 900 || (!reduce && innerHeight >= 560); };
+  var moderno = !!(window.CSS && CSS.supports && CSS.supports('height', '100svh') && CSS.supports('selector(:has(*))')); // si no, en celular va en flujo normal
+  var wide = function () { return innerWidth > 900 || (!reduce && moderno && innerHeight >= 500); };
   var angosto = function () { return innerWidth <= 900; };
   var marcarFijo = function () { root.classList.toggle('fijo', wide()); };
   marcarFijo(); addEventListener('resize', marcarFijo);
@@ -391,6 +392,7 @@
     var obst = [];
     function refreshObs() {
       var hb = hero.getBoundingClientRect(); obst = [];
+      if (innerWidth < 600) return; // en celular las pelotitas quedan en el hueco sobre la terminal, sin tapar el texto
       $$('.term, .hh__cta .btn, .term__tabi', hero).forEach(function (el) { if (el.classList.contains('is-away')) return; var r = el.getBoundingClientRect(), t = el.classList.contains('term__tabi'), ix = t ? r.width * .16 : 0, iy = t ? r.height * .08 : 0; if (r.width > 4) obst.push({ x: r.left - hb.left + ix, y: r.top - hb.top + iy, w: r.width - ix * 2, h: r.height - iy * 2, tabi: t }); });
     }
     function rectHit(b, o, h) {
@@ -418,7 +420,9 @@
       var b = hero.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1);
       W = b.width; H = b.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       floorY = H - Math.max(14, H * .035); topY = 58;
-      var u = angosto() ? Math.max(14, Math.min(20, W * .045)) : Math.max(15, Math.min(30, H * .04));
+      var enCel = innerWidth < 600, tm = $('#term');
+      if (enCel && tm) floorY = tm.getBoundingClientRect().top - b.top - 2;
+      var u = enCel ? 13 : angosto() ? Math.max(14, Math.min(20, W * .045)) : Math.max(15, Math.min(30, H * .04));
       if (!balls.length) {
         (angosto() ? SPEC.slice(0, 7) : SPEC).forEach(function (s, i) {
           var r = u * s[0];
@@ -1087,4 +1091,15 @@
     var yr = $('#year'); if (yr) yr.textContent = new Date(Date.now() + 14 * 864e5).getFullYear();
     var ag = $('#agYear'); if (ag) ag.textContent = new Date(Date.now() + 14 * 864e5).getFullYear(); /* desde 2 semanas antes ya muestra el año que viene */
   });
+})();
+
+/* celular: el botón del chat se esconde mientras la portada o el juego están en pantalla */
+(function () {
+  if (!('IntersectionObserver' in window)) return;
+  var vistas = new Set();
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { vistas[e.intersectionRatio >= .5 ? 'add' : 'delete'](e.target); });
+    document.documentElement.classList.toggle('fab-fuera', vistas.size > 0);
+  }, { threshold: [0, .5] });
+  ['inicio', 'juego'].forEach(function (id) { var s = document.getElementById(id); if (s) io.observe(s); });
 })();
