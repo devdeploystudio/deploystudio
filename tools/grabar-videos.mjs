@@ -6,11 +6,14 @@ import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import INTERACCIONES from './interacciones.mjs';
+import INTERACCIONES, { PASEO, CURSOR_DEL_SITIO } from './interacciones.mjs';
+import { CURSOR_FLECHA } from './cursor-flecha.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')).replace(/%20/g, ' '), '..');
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const W = 1280, H = 860, SPEED = 650 /* px por segundo */, PAUSE = 2000;
+const W = 1280, H = 860, SPEED = 800 /* px por segundo */, PAUSE = 1000;
+/* ritmo: las esperas largas se acortan (las cortas a ~55 %, las de 4 s o más a ~75 %, porque suelen ser una animación que hay que ver entera) */
+const espera = (s) => Math.max(0.35, s * (s >= 4 ? 0.75 : 0.55));
 const PROYECTOS = new Function(fs.readFileSync(path.join(root, 'js/projects.js'), 'utf8') + '; return PROYECTOS;')();
 const slug = (p) => p.imagen.split('/').pop().replace(/\.\w+$/, '');
 const only = process.argv.slice(2).filter(a => !a.startsWith('--'));
@@ -57,7 +60,9 @@ const TOUR = (adj, fijas, soloPlan) => `(async () => {
     /* secciones que quedan fijas mientras se animan (texto que se pinta, etc.): se frena al TERMINAR la animación */
     const fija = h > innerHeight * 1.35 && [...e.querySelectorAll('*')].some(c => getComputedStyle(c).position === 'sticky' && c.offsetHeight > innerHeight * .6);
     if (fija) { marcas.push(top + h - innerHeight + extra); return; }
-    marcas.push(top - Math.round(barra) + extra);
+    /* si la sección entra en la pantalla (debajo de la barra), se frena con ella CENTRADA; si no, alineada arriba */
+    const util = innerHeight - barra;
+    marcas.push(h < util - 40 ? Math.round(top - barra - (util - h) / 2) + extra : top - Math.round(barra) + extra);
     /* si no entra entera en la pantalla, segunda parada alineada con su final */
     if (h > innerHeight - barra + 160) marcas.push(top + h - innerHeight);
   });
@@ -68,7 +73,7 @@ const TOUR = (adj, fijas, soloPlan) => `(async () => {
   while (stops.length && max() - stops[stops.length - 1] < 220) stops.pop();
   stops.push(max());
   /* sitios sin secciones marcadas: paradas parejas, una por pantalla */
-  if (stops.length < 4 && max() > 1500) { const n = Math.max(3, Math.round(max() / (innerHeight * .8))); stops.length = 0; for (let i = 1; i <= n; i++) stops.push(Math.round(max() * i / n)); }
+  if (marcas.length < 3 && stops.length < 4 && max() > 1500) { const n = Math.max(3, Math.round(max() / (innerHeight * .8))); stops.length = 0; for (let i = 1; i <= n; i++) stops.push(Math.round(max() * i / n)); }
   const FIJAS = ${JSON.stringify(fijas || null)};
   if (FIJAS) { stops.length = 0; FIJAS.forEach(y => stops.push(Math.min(y, max()))); }
   if (${soloPlan ? 'true' : 'false'}) return JSON.stringify(stops);
@@ -151,10 +156,10 @@ async function record(p) {
   const cargas = [[0, frames.length]]; // tramos de carga: ahí ningún cuadro quieto dura de más
   /* cursor visible + interacciones */
   const hechas = new Set(), faltan = [];
-  const mouse = (type, x, y, extra = {}) => send('Input.dispatchMouseEvent', { type, x, y, ...extra });
+  const mouse = async (type, x, y, extra = {}) => { const r = await send('Input.dispatchMouseEvent', { type, x, y, ...extra }); if (process.env.DEBUG_CLIC && r.error && type !== 'mouseMoved') console.log('    ERROR CDP', type, JSON.stringify(r.error)); return r; };
   let cx = W * .72, cy = H * .7;
-  const cursor = () => ev("(()=>{if(document.getElementById('_cur'))return;const c=document.createElement('div');c.id='_cur';c.style.cssText='position:fixed;left:-60px;top:-60px;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:rgba(132,230,0,.6);border:2px solid #000;z-index:2147483647;pointer-events:none';document.documentElement.appendChild(c);addEventListener('mousemove',e=>{c.style.left=e.clientX+'px';c.style.top=e.clientY+'px'},true);addEventListener('mousedown',()=>c.style.scale='.6',true);addEventListener('mouseup',()=>c.style.scale='1',true);})()");
-  const mover = async (x, y, ms = 600, extra = {}) => { const x0 = cx, y0 = cy, n = Math.round(ms * K / 33); for (let i = 1; i <= n; i++) { const k = (1 - Math.cos(Math.PI * i / n)) / 2; cx = x0 + (x - x0) * k; cy = y0 + (y - y0) * k; await mouse('mouseMoved', cx, cy, extra); await sleep(30); } };
+  const cursor = () => CURSOR_DEL_SITIO.has(slug(p)) ? null : ev(CURSOR_FLECHA);
+  const mover = async (x, y, ms = 450, extra = {}) => { const x0 = cx, y0 = cy, n = Math.round(ms * K / 33); for (let i = 1; i <= n; i++) { const k = (1 - Math.cos(Math.PI * i / n)) / 2; cx = x0 + (x - x0) * k; cy = y0 + (y - y0) * k; await mouse('mouseMoved', cx, cy, extra); await sleep(30); } };
   const buscar = (sel, texto, n, traer) => ev(`(async()=>{const t=${JSON.stringify(texto || '')};const l=[...document.querySelectorAll(${JSON.stringify(sel)})].filter(e=>e.offsetWidth>6&&getComputedStyle(e).visibility!=='hidden'&&(!t||(t.length<3?e.textContent.trim()===t:(e.textContent+' '+(e.getAttribute('aria-label')||'')).toLowerCase().includes(t.toLowerCase()))));const e=l[Math.min(${n || 0},l.length-1)];if(!e)return null;let r=e.getBoundingClientRect();if(${!!traer}&&(r.top<60||r.bottom>innerHeight)){e.scrollIntoView({block:'center',behavior:'smooth'});await new Promise(s=>setTimeout(s,900));r=e.getBoundingClientRect();}const x=r.left+r.width/2,y=r.top+r.height/2;return (${!!traer}||(x>0&&x<innerWidth&&y>50&&y<innerHeight))?[x,y]:null})()`);
   const boton = async (tipo, extra = {}) => mouse(tipo, cx, cy, { button: 'left', clickCount: 1, ...extra });
   async function interactuar() {
@@ -162,26 +167,35 @@ async function record(p) {
       if (hechas.has(i) || !(await buscar(bloque.en, bloque.texto, 0, false))) continue;
       hechas.add(i);
       for (const [accion, a, b, c] of bloque.pasos) {
-        if (accion === 'espera') await sleep(a * 1000 * K);
+        if (accion === 'espera') await sleep(espera(a) * 1000 * K);
         else if (accion === 'mover') await mover(a, b, 900);
+        else if (accion === 'deslizar') { const pt = await buscar(a, '', 0, true); if (!pt) { faltan.push('deslizar ' + a); continue; } await mover(pt[0], pt[1], 700); await boton('mousePressed'); await sleep(120 * K); await mover(pt[0] + b, pt[1] + (c || 0), 1000, { button: 'left', buttons: 1 }); await boton('mouseReleased'); }
+        else if (accion === 'pasar') { const pt = await buscar(a, b, c, true); if (process.env.DEBUG_CLIC) console.log('  pasar', a, b || '', c || 0, '->', pt ? pt.map(Math.round).join(',') : 'NO'); if (!pt) faltan.push('pasar ' + a + ' ' + (b || '') + ' #' + (c || 0)); else await mover(pt[0], pt[1], 550); }
         else if (accion === 'bajar') await ev(`new Promise(res=>{const y0=scrollY,t0=performance.now();(function s(){const k=Math.min(1,(performance.now()-t0)/${b * 1000});scrollTo(0,y0+${a}*k);k<1?requestAnimationFrame(s):res()})()})`);
         else {
           const pt = await buscar(a, b, accion === 'clic' ? c : 0, true);
+          if (process.env.DEBUG_CLIC) console.log('  paso', accion, a, b || '', '->', pt ? pt.map(Math.round).join(',') : 'NO');
           if (!pt) { faltan.push(a + ' ' + (b || '')); continue; }
+          if (process.env.DEBUG_CLIC) await ev("(()=>{window.__ev=[];['pointerdown','mousedown','mouseup','click'].forEach(t=>document.addEventListener(t,e=>window.__ev.push(t+':'+e.target.tagName+(e.isTrusted?'':'(sintético)')),true))})()");
+          if (accion === 'clic') await ev("window.__clk=0;if(!window.__clkL){window.__clkL=1;document.addEventListener('click',()=>window.__clk++,true)}");
           await mover(pt[0], pt[1]); await boton('mousePressed'); await sleep(110 * K);
           if (accion === 'arrastrar') { const d = await buscar(c, '', 0, false); if (d) await mover(d[0], d[1], 900, { button: 'left', buttons: 1 }); }
           await boton('mouseReleased');
+          if (accion === 'clic') { await sleep(150 * K); if (!(await ev('window.__clk'))) { const r = await ev(`(()=>{const e=document.elementFromPoint(${Math.round(cx)},${Math.round(cy)});const t=e&&e.closest('button,a,[role=button],input,label,select,summary');if(t){t.click();return 1}return 0})()`); if (process.env.DEBUG_CLIC) console.log('    el clic no llegó; se activó por código:', r); } }
+          if (process.env.DEBUG_CLIC) { await sleep(700 * K); console.log('    eventos:', await ev('(window.__ev||[]).join(" ")'), '|', 'bajo el cursor:', await ev(`(()=>{const e=document.elementFromPoint(${Math.round(cx)},${Math.round(cy)});return (e?e.tagName+'.'+String(e.className).slice(0,40):'nada')+' | modal abierto: '+!!document.querySelector('.modal-backdrop.is-visible')+' | hash: '+location.hash})()`)); }
         }
       }
-      await sleep(500 * K);
+      await sleep(300 * K);
     }
   }
   const bajarA = (y) => ev(`(async()=>{const nap=m=>new Promise(r=>setTimeout(r,m)); document.documentElement.style.scrollBehavior='auto'; const from=scrollY, y=Math.min(${y}, document.documentElement.scrollHeight-innerHeight), ms=Math.abs(y-from)/${SPEED}*1000, t0=performance.now(); if(ms>0) await new Promise(res=>(function s(){const k=Math.min(1,(performance.now()-t0)/ms); scrollTo(0,from+(y-from)*k); k<1?requestAnimationFrame(s):res()})()); await nap(${PAUSE});})()`);
+  /* sitios con efectos que siguen al mouse (brillo, parallax, cursor propio): en cada parada el cursor da una vuelta */
+  const paseo = async () => { if (!PASEO.has(slug(p))) return; await mover(W * .28, H * .42, 500); await mover(W * .72, H * .58, 550); await mover(W * .5, H * .4, 500); };
   async function recorrer(adj, fijas) {
     await cursor();
     const lista = JSON.parse(await ev(TOUR(adj, fijas, true)));
-    await interactuar();
-    for (const y of lista) { await bajarA(y); await interactuar(); }
+    await interactuar(); await paseo();
+    for (const y of lista) { await bajarA(y); await interactuar(); await paseo(); }
     await bajarA(1e9);
     return lista.length;
   }

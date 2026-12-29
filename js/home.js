@@ -4,7 +4,8 @@
    secciones fijas (para quién, servicios, proceso, proyectos) manejadas
    por el scroll · lector de "incluido" · demos de post-deploy · caso a
    pantalla completa. Vanilla; cada bloque falla en silencio.
-   En pantallas chicas (<= 900px) no hay secciones fijas: todo fluye.
+   En celular también hay secciones fijas (clase .fijo); si la pantalla es
+   muy baja o se pide menos movimiento, todo fluye.
    ===================================================================== */
 (function () {
   'use strict';
@@ -15,7 +16,11 @@
   var $$ = function (s, c) { return Array.prototype.slice.call((c || D).querySelectorAll(s)); };
   var clamp = function (v, a, b) { a = a === undefined ? 0 : a; b = b === undefined ? 1 : b; return Math.min(b, Math.max(a, v)); };
   var lerp = function (a, b, t) { return a + (b - a) * t; };
-  var wide = function () { return innerWidth > 900; };
+  /* secciones fijas: en compu siempre; en celular y tablet, si la pantalla tiene alto suficiente */
+  var wide = function () { return innerWidth > 900 || (!reduce && innerHeight >= 560); };
+  var angosto = function () { return innerWidth <= 900; };
+  var marcarFijo = function () { root.classList.toggle('fijo', wide()); };
+  marcarFijo(); addEventListener('resize', marcarFijo);
   var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
   var safe = function (name, fn) { try { fn(); } catch (e) { if (window.console) console.warn('[home] ' + name, e); } };
   var pinned = []; // { el, fn(p) }
@@ -373,7 +378,7 @@
   safe('balls', function () {
     var hero = $('.hh'), cv = $('#ameba'), tip = $('#amebaTip');
     if (!hero || !cv || !cv.getContext) return;
-    if (innerWidth <= 900) { cv.style.display = 'none'; if (tip) tip.style.display = 'none'; return; } // en celular y tablet vertical no hay pelotitas: el scroll manda
+    if (reduce && angosto()) { cv.style.display = 'none'; if (tip) tip.style.display = 'none'; return; }
     var ctx = cv.getContext('2d'), dpr = 1, W = 0, H = 0, floorY = 0, topY = 0;
     var balls = [], grab = null, ptr = { x: 0, y: 0, hist: [] }, visible = true, raf = 0, last = 0, spawned = false, touched = false;
     var G = 1700, REST = .66, AIR = .12; cv.__balls = balls; cv.__obst = function () { return obst; }; cv.__refresh = function () { refreshObs(); };
@@ -413,9 +418,9 @@
       var b = hero.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1);
       W = b.width; H = b.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       floorY = H - Math.max(14, H * .035); topY = 58;
-      var u = Math.max(15, Math.min(30, H * .04));
+      var u = angosto() ? Math.max(14, Math.min(20, W * .045)) : Math.max(15, Math.min(30, H * .04));
       if (!balls.length) {
-        SPEC.forEach(function (s, i) {
+        (angosto() ? SPEC.slice(0, 7) : SPEC).forEach(function (s, i) {
           var r = u * s[0];
           balls.push({ x: W * (.12 + Math.random() * .76), y: -r * 2 - i * 70, vx: (Math.random() - .5) * 160, vy: 0, r: r, m: r * r, c: s[1], t: s[2], sq: 0, sa: 0, rot: 0, vr: (Math.random() - .5) * 2 });
         });
@@ -498,14 +503,26 @@
       // el lienzo recibe el mouse solo cuando estás sobre una pelotita: el resto de la página sigue clickeable
       if (!grab) cv.style.pointerEvents = ballAt(p) ? 'auto' : 'none';
     }, { passive: true });
-    cv.addEventListener('pointerdown', function (e) {
-      var p = local(e), b = ballAt(p); if (!b) return;
-      e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+    function agarrar(e) {
+      var p = local(e), b = ballAt(p); if (!b) return false;
       grab = { b: b, ox: p.x - b.x, oy: p.y - b.y }; ptr.x = p.x; ptr.y = p.y; ptr.hist = [[performance.now(), p.x, p.y]];
       balls.splice(balls.indexOf(b), 1); balls.push(b); b.vy = 0; b.vx = 0;
       if (!touched) { touched = true; if (tip) tip.classList.remove('is-on'); }
-      wake();
+      wake(); return true;
+    }
+    cv.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'touch' || !agarrar(e)) return;
+      e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
     });
+    // con el dedo: solo se frena el scroll si tocás justo una pelotita
+    hero.addEventListener('touchstart', function (e) {
+      if (e.target.closest('.term__tabi, a, button, input')) return;
+      if (e.touches.length === 1 && agarrar(e.touches[0])) e.preventDefault();
+    }, { passive: false });
+    hero.addEventListener('touchmove', function (e) {
+      if (!grab) return; e.preventDefault();
+      var p = local(e.touches[0]), n = performance.now(); ptr.x = p.x; ptr.y = p.y; ptr.hist.push([n, p.x, p.y]); while (ptr.hist.length && n - ptr.hist[0][0] > 90) ptr.hist.shift();
+    }, { passive: false });
     function release() {
       if (!grab) return; var b = grab.b; grab = null;
       // la velocidad de lanzamiento sale de cómo venía moviéndose el puntero (por eso cada tiro sale distinto)
@@ -518,6 +535,7 @@
       cv.style.pointerEvents = 'none';
     }
     cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
+    hero.addEventListener('touchend', release); hero.addEventListener('touchcancel', release);
     hero.addEventListener('pointerleave', function () { if (!grab) cv.style.pointerEvents = 'none'; });
     // tocá una pelotita en el celular: salta
     hero.addEventListener('touchstart', function (e) { var t = e.touches[0], p = local(t), b = ballAt(p); if (b && !grab) { b.vy = -900 - Math.random() * 500; b.vx += (Math.random() - .5) * 500; } }, { passive: true });
@@ -674,7 +692,7 @@
   /* ---------- Tabi: agarralo, tiralo y baja en paracaídas ---------- */
   safe('tabi-vuelo', function () {
     var hero = $('.hh'), cv = $('#ameba'), seat = $('.term__tabi', hero);
-    if (!hero || !seat || innerWidth <= 900 || reduce) return;
+    if (!hero || !seat || reduce) return;
     var POSES = ['sorpresa', 'saltar', 'parado', 'golpeado', 'rascarse', 'sentado-borde'];
     POSES.forEach(function (n) { var i = new Image(); i.src = 'img/tabi/' + n + '.webp'; });
 
@@ -697,7 +715,7 @@
 
     function local(e) { var b = hero.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
     function seatPos() { var r = seat.getBoundingClientRect(), b = hero.getBoundingClientRect(); return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height }; }
-    function measure() { var b = hero.getBoundingClientRect(); W = b.width; H = b.height; floorY = H - Math.max(14, H * .035); }
+    function measure() { var b = hero.getBoundingClientRect(); W = b.width; H = angosto() ? Math.min(b.height, innerHeight) : b.height; floorY = H - Math.max(14, H * .035); }
     function pose(n) { img.src = 'img/tabi/' + n + '.webp'; }
     function after(ms, fn) { timers.push(setTimeout(fn, ms)); }
     function clearT() { timers.forEach(clearTimeout); timers = []; }
@@ -800,7 +818,8 @@
       visible = es[0].isIntersecting;
       if (es[0].intersectionRatio < .05) reset(); else if (st !== 'seat') wake();
     }, { threshold: [0, .05] }).observe(hero);
-    addEventListener('resize', function () { measure(); if (st !== 'seat') reset(); });
+    var anchoAntes = innerWidth; // en el celu la barra del navegador cambia el alto al scrollear: eso no lo reinicia
+    addEventListener('resize', function () { measure(); if (innerWidth !== anchoAntes && st !== 'seat') reset(); anchoAntes = innerWidth; });
     measure();
   });
 
@@ -1026,7 +1045,7 @@
       var mid = vw / 2 + p * max, best = 0, bd = 1e9;
       vs.forEach(function (c, i) { var d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } });
       cnt.textContent = pad2(best + 1) + '/' + pad2(vs.length);
-      if (fine) play(vs[best]);
+      if (fine || angosto()) play(vs[best]);
     }
     pinned.push({ el: hr, fn: update });
     addEventListener('resize', update);

@@ -334,8 +334,8 @@ html.hb-wait .ln > span { animation-play-state: paused; }
    ====================================================================== */
 @media (max-width: 900px) {
   .hm { --nav: 64px; }
-  .hs--pin { height: auto !important; }
-  .hs--pin > .hs__in { position: relative; height: auto; overflow: visible; }
+  html:not(.fijo) .hs--pin { height: auto !important; }
+  html:not(.fijo) .hs--pin > .hs__in { position: relative; height: auto; overflow: visible; }
   .hs__in { padding-bottom: 7vh; }
   .hh { grid-template-columns: 1fr; padding-bottom: 8vh; }
   .hh__stage { height: 62vw; min-height: 300px; }
@@ -356,7 +356,7 @@ html.hb-wait .ln > span { animation-play-state: paused; }
   .hpr .hs__in { padding-bottom: 7vh; } .hp__road { display: none; }
   .hp__steps { grid-template-columns: 1fr 1fr; gap: 18px 14px; } .hp__step { opacity: 1; }
   .hd__grid { grid-template-columns: 1fr 1fr; }
-  .hr__view { overflow-x: auto; height: 58vw; min-height: 280px; scroll-snap-type: x mandatory; } .hr__track { position: static; height: 100%; transform: none !important; } .pc { scroll-snap-align: start; height: 100%; }
+  html:not(.fijo) .hr__view { overflow-x: auto; height: 58vw; min-height: 280px; scroll-snap-type: x mandatory; } html:not(.fijo) .hr__track { position: static; height: 100%; transform: none !important; } .pc { scroll-snap-align: start; height: 100%; }
   .hr__foot { display: none; }
   .hk__in { grid-template-columns: 1fr; }
   .hc__side { padding-top: 14vh; }
@@ -690,7 +690,7 @@ html.hb-wait .ln > span { animation-play-state: paused; }
   .hq__help { position: static !important; flex-direction: row; justify-content: flex-end; align-items: flex-end; margin-top: 12px; right: auto; }
   .hq__bubble { margin: 0 0 8px; max-width: 24ch; }
   .hh__stage { margin-top: 10vh; }
-  .hh__ameba, .hh__tip { display: none; }
+  .hh__tip { display: none; }
 }
 
 /* Tabi recibe un pelotazo: se sacude y dice auch */
@@ -954,3 +954,158 @@ img.is-tabi { pointer-events: auto; cursor: pointer; }
 .tfly.is-down .tfly__chute { transform: translateY(34%) scale(1.05, .14); opacity: 0; transition: transform .6s var(--ease), opacity .8s .4s; }
 .tfly__bub { position: absolute; left: 100%; top: 8%; margin-left: 6px; background: var(--lime); color: #000; border: 1.5px solid #000; padding: 4px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; transform: scale(.6); transform-origin: 0 50%; opacity: 0; transition: opacity .15s, transform .35s var(--ease); }
 .tfly__bub.is-on { opacity: 1; transform: scale(1); }
+
+/* ═══ celular y tablet: las secciones también se fijan (html.fijo, lo pone js/home.js).
+   Todo se mide en svh para que cada una entre entera en la pantalla. ═══ */
+@media (max-width: 900px) {
+  html.fijo .hs--pin > .hs__in { height: 100svh; padding-top: calc(var(--nav) + 1.4svh); padding-bottom: 2svh; display: flex; flex-direction: column; }
+
+  /* para quién */
+  html.fijo .hw .hw__top { gap: 4px 12px; }
+  html.fijo .hw .hw__eb { margin-bottom: .6svh; }
+  html.fijo .hw .hw__lead { margin-top: .4svh; font-size: 13px; }
+  html.fijo .hw .hw__body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 1svh; }
+  html.fijo .hw .hw__obj { order: -1; width: auto; height: 19svh; align-self: center; display: flex; justify-content: center; }
+  html.fijo .hw .hw__obj img { width: auto; height: 100%; object-fit: contain; }
+  html.fijo .hw .hw__q { font-size: min(7.4vw, 4.1svh); min-height: 3.1em; margin: 0; display: flex; align-items: flex-end; }
+  html.fijo .hw .hw__p { font-size: min(3.7vw, 1.8svh); line-height: 1.45; min-height: 4.4em; margin: .8svh 0 1svh; }
+  html.fijo .hm .hw .hq__help, html.fijo .hw .hq__help { flex-wrap: nowrap; align-items: flex-end; gap: 10px; margin: 0; padding-right: 66px; }
+  html.fijo .hw .hq__bubble { font-size: 12px; padding: 8px 10px; margin: 0; }
+  html.fijo .hw .hq__tabi { width: auto; height: 11svh; }
+
+  /* servicios */
+  html.fijo .hv .hv__head { gap: 4px; }
+  html.fijo .hv .hv__tabs { display: none; }
+  html.fijo .hv .hv__body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.2svh; }
+  html.fijo .hv .hv__devices { height: 27svh; min-height: 0; margin-top: 1svh; flex: none; }
+  html.fijo .hv .hv__lap { width: auto; height: 100%; aspect-ratio: 16 / 10.6; max-width: 86%; }
+  html.fijo .hv .hv__card { min-height: 0; flex: 1; overflow: hidden; }
+  html.fijo .hv .hv__card h3 { font-size: min(7vw, 3.3svh); min-height: 0; margin: .4svh 0; }
+  html.fijo .hv .hv__card .desc { font-size: min(3.5vw, 1.7svh); min-height: 0; line-height: 1.4; }
+  html.fijo .hv .hv__card .hv__inc li { font-size: min(3.3vw, 1.65svh); }
+  html.fijo .hv .hv__card .hv__inc li:nth-child(n+4) { display: none; }
+  html.fijo .hv .hv__stats { margin: .8svh 0; }
+
+  /* proceso: Tabi camina y se muestra un paso por vez */
+  html.fijo .hpr .hs__in { justify-content: space-between; }
+  html.fijo .hpr .hp__road { display: block; flex: none; }
+  html.fijo .hpr .hp__steps { display: grid; grid-template-columns: 1fr; margin: 0 0 6svh; }
+  html.fijo .hpr .hp__step { grid-area: 1 / 1; opacity: 0; transform: translateY(14px); transition: opacity .3s, transform .3s var(--ease); }
+  html.fijo .hpr .hp__step.is-on:not(:has(~ .is-on)) { opacity: 1; transform: none; }
+
+  /* proyectos: la fila se mueve sola con el scroll */
+  html.fijo .hr .hr__view { flex: 1; min-height: 0; height: auto; max-height: 46svh; overflow: hidden; scroll-snap-type: none; }
+  html.fijo .hr .hr__track { position: absolute; height: 100%; transform: translate3d(0,0,0); }
+  html.fijo .hr .hr__foot { display: flex; }
+}
+@media (max-width: 900px) {
+  html.fijo .hv .hv__devices { order: -1; }
+  html.fijo .hv .hv__card { display: block; position: relative; height: auto; }
+  html.fijo .hv .hv__card > * { position: static; }
+  html.fijo .hv .hv__card .sub { margin: 0 0 .8svh; min-height: 0; line-height: 1.3; }
+  html.fijo .hv .hv__card .hv__stats { min-height: 0; height: auto; }
+  html.fijo .hv .hv__card .hv__stats b { font-size: min(5vw, 2.4svh); line-height: 1.15; }
+  html.fijo .hv .hv__card .hv__stats > div { padding-top: .8svh; padding-bottom: .8svh; min-height: 0; }
+
+  html.fijo .hpr .hs__in { justify-content: center; gap: 3svh; }
+  html.fijo .hpr .hp__steps { margin: 0; }
+  html.fijo .hpr .hp__step.is-on:not(:has(~ .is-on)) h3, html.fijo .hpr .hp__step.is-on:not(:has(~ .is-on)) p { opacity: 1; }
+
+  html.fijo .hr .hr__head > div:last-child, html.fijo .hr #hrFilters { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  html.fijo .hr #hrFilters button { flex: none; }
+  html.fijo .hr .hr__view { max-height: 52svh; }
+  html.fijo .hr .pc { width: 78vw; flex: none; aspect-ratio: auto; }
+  html.fijo .hr .pc img, html.fijo .hr .pc video { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+  html.fijo .hr .pc__n { font-size: 17px; }
+}
+@media (max-width: 900px) {
+  html.fijo .hv .hv__devices { height: 23svh; }
+  html.fijo .hv .hv__card { padding: 1.6svh 16px; }
+  html.fijo .hv .hv__card .sub { display: none; }
+  html.fijo .hv .hv__card .hv__stats div { padding: .5svh 10px; }
+  html.fijo .hv .hv__card .hv__inc { margin-top: .6svh; }
+  html.fijo .hv .hv__card .hv__inc li:nth-child(n+3) { display: none; }
+  html.fijo .hpr .hp__road { height: 18svh; min-height: 0; margin: 0; }
+  html.fijo .hpr .hs__in { justify-content: flex-start; gap: 2svh; }
+  html.fijo .hpr .hp__road { margin-top: auto; }
+  html.fijo .hpr .hp__steps { margin-bottom: auto; min-height: 24svh; }
+  html.fijo .hr .hr__view { position: relative; }
+}
+/* celulares bajos */
+@media (max-width: 900px) and (max-height: 720px) {
+  html.fijo .hw .hw__lead { display: none; }
+  html.fijo .hw .hw__obj { height: 15svh; }
+  html.fijo .hw .hq__bubble span { display: none; }
+  html.fijo .hw .hq__tabi { height: 9svh; }
+}
+@media (max-width: 900px) { html.fijo .hv .hv__devices .hv__ph { height: 100%; bottom: 0; } html.fijo .hv .hv__card { flex: none; } }
+/* tablet: hay lugar para aparatos más grandes y la lista completa */
+@media (min-width: 600px) and (max-width: 900px) {
+  html.fijo .hv .hv__devices { height: 42svh; }
+  html.fijo .hv .hv__card .hv__inc li:nth-child(n+3) { display: list-item; }
+  html.fijo .hw .hw__obj { height: 30svh; }
+  html.fijo .hw .hw__body { justify-content: space-evenly; }
+}
+
+/* ═══ celular: cada sección ocupa una pantalla (las fijas ya la ocupan) ═══ */
+@media (max-width: 599px) {
+  html.fijo .hm main > .hs:not(.hs--pin) > .hs__in, html.fijo main > .hs:not(.hs--pin) > .hs__in { min-height: 100svh; height: 100svh; padding-top: calc(var(--nav) + 1.6svh); padding-bottom: 2svh; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 1.6svh; }
+
+  /* portada */
+  html.fijo .hh { height: 100svh; min-height: 560px; padding-bottom: 0; box-sizing: border-box; overflow: hidden; }
+  html.fijo .hh .hh__title { font-size: min(10.6vw, 5.6svh); }
+  html.fijo .hh .hh__sub { font-size: min(3.7vw, 1.85svh); line-height: 1.45; margin-block: 1.4svh; }
+  html.fijo .hh .hh__cta { display: flex; flex-wrap: nowrap; gap: 8px; margin: 0; }
+  html.fijo .hh .hh__cta .btn { padding: 1.4svh 12px; font-size: 12.5px; min-height: 0; }
+  html.fijo .hh .hh__stage { margin-top: 6svh; height: auto; min-height: 0; }
+  html.fijo .hh .term__body { height: 15svh; }
+  html.fijo .hh .term__tabi { width: min(11svh, 100px); }
+
+  /* incluido: tres columnas */
+  html.fijo .hi .hi__head { gap: 2px; }
+  html.fijo .hi .hi__lead { font-size: 13px; }
+  html.fijo .hi .hi__grid { grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin: 0; }
+  html.fijo .hi .hi__grid li { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; text-align: center; gap: 3px; padding: 6px 4px; min-height: 0; }
+  html.fijo .hi .hi__grid img { width: auto; height: 6svh; }
+  html.fijo .hi .hi__grid span { font-size: min(2.7vw, 1.35svh); line-height: 1.25; }
+
+  /* juego */
+  html.fijo .hg .hg__head { gap: 2px; }
+  html.fijo .hg .hg__lead { font-size: 12.5px; }
+  html.fijo .hg .hg__board { gap: 1svh; flex: 0 1 auto; min-height: 0; }
+  html.fijo .hg .hg__slip { padding: 8px 12px; font-size: 11.5px; }
+  html.fijo .hg .hg__slip * { margin-block: 0; line-height: 1.35; }
+  html.fijo .hg .hg__win { min-height: 0; height: 24svh; }
+  html.fijo .hg .hg__page { min-height: 0; overflow: auto; }
+  html.fijo .hg .hg__tl { display: none; }
+  html.fijo .hg .hg__tray { grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+  html.fijo .hg .gp { padding: .6svh 5px; font-size: 10px; box-shadow: 2px 2px 0 #000; gap: 4px; }
+  html.fijo .hg .gp__i { transform: scale(.7); margin: -3px; }
+  html.fijo .hg .hg__say { font-size: 11.5px; }
+  html.fijo .hg .hg__tabi { width: auto; height: 6svh; }
+  html.fijo .hg.is-done .hg__win { height: 56svh; }
+
+  /* post-deploy: las cuatro en una grilla */
+  html.fijo .hd .hd__head { display: block; }
+  html.fijo .hd .hd__lead { display: none; }
+  html.fijo .hd .hd__grid { grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 8px; flex: 1; min-height: 0; }
+  html.fijo .hd .hd__card { min-height: 0; overflow: hidden; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  html.fijo .hd .hd__demo { height: 15svh; min-height: 0; flex: none; overflow: hidden; }
+  html.fijo .hd .hd__card h3 { font-size: min(3.8vw, 1.9svh); line-height: 1.15; }
+  html.fijo .hd .hd__card p { font-size: min(3vw, 1.45svh); line-height: 1.35; }
+  html.fijo .hd .hd__tag { display: none; }
+  html.fijo .hd .hd__add { font-size: 10px; padding: 3px 6px; }
+
+  /* contacto */
+  html.fijo .hc .hc__in { grid-template-columns: 1fr; align-content: center; }
+  html.fijo .hc .hc__side { padding-top: 9svh; }
+  html.fijo .hc .hc__tabi { width: auto; height: 13svh; }
+  html.fijo .hc .hc__diag { padding: 14px; }
+  html.fijo .hc .hc__diag p:not(.hc__dk) { font-size: 12.5px; }
+}
+@media (max-width: 599px) {
+  html.fijo .hh .hh__stage { margin-top: 3svh; }
+  html.fijo .hh .term__body { height: 12svh; }
+  html.fijo .hg .hg__win { height: 19svh; }
+  html.fijo .hg .hg__lead { display: none; }
+}
